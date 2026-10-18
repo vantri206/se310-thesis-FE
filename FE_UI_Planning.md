@@ -1,6 +1,6 @@
-# Kế hoạch FE và demo UI — Website thương mại điện tử thời trang
+# Themis Fashion Studio — đặc tả FE thương mại điện tử thời trang
 
-Trạng thái: **đặc tả FE cho báo cáo UI phía khách hàng**, cập nhật 18/10/2026. Agent code phase 2 chỉ triển khai C01–C15, layout dùng chung và mock service phục vụ các luồng khách. A01–A14 là thiết kế tham khảo cho giai đoạn quản trị sau báo cáo, **không thuộc checklist hoặc scope code phase 2**. File này không tự sửa PTYC hay DB đã báo cáo.
+Trạng thái: **đặc tả và nhật ký triển khai FE phía khách hàng**, cập nhật 19/10/2026. C01–C15 có route trong React/Vite/TypeScript; A01–A14 là backlog quản trị. Cửa hàng hiển thị với tên **Themis Fashion Studio** và chỉ có một chế độ mua sắm. Dữ liệu hiện lưu trong trình duyệt; thông tin kỹ thuật nằm ở README, không xuất hiện trong giao diện khách. File này không tự sửa PTYC hay DB đã báo cáo.
 
 ## 1. Nguồn và phạm vi
 
@@ -19,11 +19,28 @@ PTYC là nguồn yêu cầu đã báo cáo. Ý kiến giảng viên về trả/h
 |---|---|---|
 | [UNIQLO](https://www.uniqlo.com/vn/vi/men/t-shirts-sweat-and-fleece/t-shirts) | Danh sách có lọc size, màu, giá, còn hàng và sắp xếp; [chi tiết](https://www.uniqlo.com/vn/vi/products/E434163-000/00) cho chọn biến thể trước khi thêm giỏ. | Bố cục catalog thoáng, filter/sort rõ, trạng thái hết hàng ngay tại size-màu. |
 | [Kenta](https://kenta.vn/products/ao-thun-polo-soc-ngang-cotton-atp0051) | Trang sản phẩm có SKU, giá, chọn kích thước/màu, hướng dẫn size, giỏ và sản phẩm liên quan. | Header gọn và trang chi tiết tập trung vào ảnh + khối mua, ít chi tiết trang trí. |
-| [CANIFA](https://canifa.com/ao-phong?page=1&sizeguide=nam) | Danh mục rộng và lọc màu trên danh sách sản phẩm. | Card ảnh sản phẩm và filter màu dễ quét khi xem nhiều sản phẩm. |
+| [CANIFA](https://canifa.com/ao-phong?page=1&sizeguide=nam) | Danh mục rộng và lọc màu trên danh sách sản phẩm. | Card ảnh sản phẩm và cách chia nhóm filter rõ ràng; Themis không đưa màu vào sidebar vì số màu tăng theo biến thể. |
 | [YODY](https://yody.vn/product/ao-thun-nam-co-tron-cotton-phien-ban-premium) | Chi tiết có ảnh theo biến thể, chọn màu/size, hướng dẫn size và thông tin đổi trả. | Gallery và thông tin chọn size/đổi trả gần quyết định mua. |
 | [Coolmate](https://www.coolmate.me/product/ao-thun-nam-cotton-compact-chong-nhan?color=den) | Hướng dẫn size và chính sách đổi trả nằm ngay trong trang sản phẩm. | Nội dung hỗ trợ mua và đường dẫn/chính sách đổi trả dễ tìm; có màn khách tự tạo yêu cầu trả. |
 
-**Nguyên tắc ghép nối:** lấy cấu trúc catalog của UNIQLO/CANIFA, trang chi tiết gọn của Kenta/YODY, cách đặt thông tin hỗ trợ của Coolmate; thiết kế lại thành một hệ thống thống nhất, không đặt năm kiểu header/button khác nhau trong cùng app. Đây là nghiên cứu pattern và tái tạo bằng code của dự án, không copy source, logo, ảnh, nội dung hay chính sách của các website. Với màu sắc, mỗi site có neutral đen/trắng và thường một màu nhận diện; không có quy tắc cứng rằng toàn site chỉ đúng hai mã màu. Đồ án dùng **trắng + xanh navy làm hai màu chủ đạo**, chữ gần đen và màu trạng thái chỉ để truyền nghĩa; token cụ thể ở §9.
+**Nguyên tắc ghép nối:** lấy cấu trúc catalog của UNIQLO/CANIFA, trang chi tiết gọn của Kenta/YODY, cách đặt thông tin hỗ trợ của Coolmate; tái tạo các mẫu bố cục bằng component của Themis. Header, button, typography và khoảng cách dùng cùng một hệ thiết kế trắng + navy. Ảnh thời trang được tải trực tiếp từ trang sản phẩm của Kenta, YODY và Coolmate, lưu cục bộ cùng URL nguồn trong manifest; không dùng công cụ tạo ảnh, logo thương hiệu khác, source code hay chính sách của các website. Mỗi site tham khảo có neutral đen/trắng và màu nhận diện riêng; Themis dùng **trắng + xanh navy làm hai màu chủ đạo**, chữ gần đen và màu trạng thái chỉ để truyền nghĩa; token cụ thể ở §9.
+
+### 2.1 Ma trận khảo sát theo loại màn (kiểm tra 18/10/2026)
+
+Ký hiệu **Q**: đã quan sát trang công khai; **C**: có liên kết hoặc nội dung công khai nhưng chưa kiểm tra tương tác đăng nhập/đặt hàng; **—**: không xác minh được từ nguồn công khai, không suy diễn giao diện của thương hiệu. Ma trận này là bằng chứng tham khảo bố cục; đặc tả cần code vẫn là C01–C15 ở §10.
+
+| Loại màn | UNIQLO | Kenta | CANIFA | YODY | Coolmate | Áp dụng cho đồ án |
+|---|---|---|---|---|---|---|
+| Trang chủ/danh mục | C: điều hướng danh mục trên [listing](https://www.uniqlo.com/vn/vi/men/t-shirts-sweat-and-fleece/t-shirts) | C: menu danh mục trên [PDP](https://kenta.vn/products/ao-thun-polo-soc-ngang-cotton-atp0051) | Q: thẻ sản phẩm trên [listing](https://canifa.com/nam/ao-polo-phoi-mau) | C: menu trên [PDP](https://yody.vn/product/ao-thun-nam-co-tron-cotton-phien-ban-premium) | C: menu trên [PDP](https://www.coolmate.me/product/ao-thun-nam-cotton-compact-chong-nhan?color=den) | C01: hero riêng, 4 danh mục, dải sản phẩm; không sao chép logo/banner. |
+| Danh sách, tìm/lọc/sort | Q: filter/sort và card sản phẩm trên [listing](https://www.uniqlo.com/vn/vi/men/t-shirts-sweat-and-fleece/t-shirts) | C: card từ [danh mục áo thun](https://kenta.vn/collections/ao-thun) | Q: card ảnh/giá từ [listing](https://canifa.com/nam/ao-polo-phoi-mau) | — | — | C02: sidebar filter desktop, drawer mobile, URL giữ bộ lọc. |
+| Chi tiết, biến thể, size | Q: [PDP](https://www.uniqlo.com/vn/vi/products/E434163-000/00) | Q: gallery/SKU/size trên [PDP](https://kenta.vn/products/ao-thun-polo-soc-ngang-cotton-atp0051) | — | Q: chọn size và hỗ trợ trên [PDP](https://yody.vn/product/ao-thun-nam-co-tron-cotton-phien-ban-premium) | Q: chọn size/đổi trả trên [PDP](https://www.coolmate.me/product/ao-thun-nam-cotton-compact-chong-nhan?color=den) | C03: gallery, SKU, swatch, size chart cạnh size, giá/tồn theo variant. |
+| Giỏ hàng | — | C: có CTA giỏ từ PDP | — | — | — | C04 theo PTYC BM04 và UX chung; không nhận là bản sao site nào. |
+| Checkout/thanh toán | — | — | — | — | — | C05–C06 theo PTYC BM05–06, policy demo §8. |
+| Tài khoản/địa chỉ | — | — | — | — | — | C07–C10 theo FR07–08 và DB users/addresses. |
+| Lịch sử/chi tiết đơn | — | C: có link kiểm tra đơn trên PDP/footer | — | — | — | C11–C12 theo FR11–12, snapshot đơn và status history. |
+| Trả hàng/hoàn tiền | — | C: có [chính sách đổi hàng](https://kenta.vn/pages/chinh-sach-doi-hang) | — | C: thông tin đổi trả trên PDP | C: thông tin đổi trả trên PDP | C13–C14 là yêu cầu bổ sung của giảng viên; chính sách 7 ngày là giả định demo, không sao chép thương hiệu. |
+
+Ảnh demo lấy từ trang sản phẩm thời trang, lưu cục bộ cùng manifest nguồn. Tên seed được viết lại ngắn gọn theo kiểu dáng để người xem phân biệt, không dùng logo hay chép mô tả bán hàng. Khi chuyển sang BE, URL ảnh do catalog API cung cấp; ảnh demo chỉ là fallback cho chế độ mock.
 
 ## 3. Đối chiếu PTYC và DB: điểm thiếu cần xử lý
 
@@ -45,11 +62,11 @@ PTYC là nguồn yêu cầu đã báo cáo. Ý kiến giảng viên về trả/h
 
 ### Ràng buộc dữ liệu tối thiểu nên có
 
-- Email, category slug, product slug (nếu dùng), SKU, coupon code, order code phải unique; tổ hợp `(productId, sizeId, colorId)` phải unique.
+- Số điện thoại đăng nhập, category slug, product slug (nếu dùng), SKU, coupon code, order code phải unique; tổ hợp `(productId, sizeId, colorId)` phải unique. Email có trong ERD logic nhưng chưa thuộc FE hiện tại.
 - Giá, số lượng, rating, hạn coupon phải được validate ở BE; số lượng khả dụng = `quantity_on_hand - quantity_reserved` và không âm.
 - `order_items` đã có snapshot tên/SKU/size/màu/giá: giữ nguyên sau khi sản phẩm đổi. Nên có snapshot ảnh để lịch sử đơn vẫn hiển thị được.
 - Không dùng tên trạng thái tự do ở FE. Cần một danh mục trạng thái thống nhất cho order, payment, shipment, return và refund.
-- MongoDB: index các truy vấn danh mục, trạng thái sản phẩm, SKU, email, order code, `(userId, placedAt)`, `(orderId, changedAt)`; quyết định embed/reference dựa trên luồng đọc/ghi và giới hạn document.
+- MongoDB: index các truy vấn danh mục, trạng thái sản phẩm, SKU, số điện thoại, order code, `(userId, placedAt)`, `(orderId, changedAt)`; quyết định embed/reference dựa trên luồng đọc/ghi và giới hạn document.
 
 ## 4. Phạm vi màn hình của báo cáo UI
 
@@ -58,7 +75,7 @@ PTYC là nguồn yêu cầu đã báo cáo. Ý kiến giảng viên về trả/h
 - **Khách vãng lai:** xem/tìm/lọc sản phẩm, xem chi tiết, dùng giỏ tạm; checkout yêu cầu đăng nhập theo quy tắc demo §8.
 - **Khách hàng:** tài khoản, địa chỉ, checkout, lịch sử đơn, hủy theo trạng thái, đánh giá, tạo và theo dõi yêu cầu trả/hoàn.
 - **Admin/nhân viên:** chưa có giao diện ở báo cáo UI. Vận hành catalog, tồn kho, đơn, giao thất bại, trả/hoàn, coupon, khách hàng và báo cáo là scope sau báo cáo.
-- Phase UI chỉ dựng storefront và account layout. Thanh demo cho chọn Guest/Customer 1/Customer 2 và reset seed; không có nút chuyển sang admin.
+- Phase UI chỉ dựng storefront và account layout. Khách chuyển tài khoản bằng đăng xuất/đăng nhập; không có nút chuyển chế độ hoặc chuyển sang admin.
 
 ### 4.2 Danh mục màn hình và route đề xuất
 
@@ -67,13 +84,13 @@ Mỗi route dưới đây có thể chứa modal/drawer; không cần tạo rout
 | ID | Route | Mức | Nội dung chính, điều khiển và dữ liệu | FR/BM / nguồn DB |
 |---|---|---|---|---|
 | C01 | `/` | M | Hero, danh mục, mới/nổi bật, gợi ý sản phẩm, header search/cart/account. Card có ảnh, tên, giá, màu, tình trạng. | FR01, FR21; products, categories, variants |
-| C02 | `/products` | M | Grid, từ khóa, lọc danh mục/size/màu/giá/còn hàng, sort, số kết quả, pagination, clear filter. URL giữ filter. | FR02–04; products, categories, variants, inventory |
-| C03 | `/products/:slugOrId` | M | Gallery, tên, giá theo biến thể, màu, size, tồn, số lượng, thêm giỏ, size chart modal, chất liệu, đánh giá, sản phẩm liên quan/đề xuất. Nút disabled khi chưa chọn hoặc hết hàng. | FR05–06, FR21; BM02–03; products, variants, images, inventory, size_charts, reviews |
+| C02 | `/products` | M | Grid, từ khóa, lọc danh mục/size/chất liệu/phù hợp cho/giá/còn hàng, sort, số kết quả, pagination, clear filter. URL giữ filter; màu chỉ ở card và C03. | FR02–04 với điều chỉnh bộ lọc màu theo yêu cầu nhóm; products, categories, variants, inventory; cần thêm facet sản phẩm vào DB |
+| C03 | `/products/:productId` | M | Gallery, tên, giá theo biến thể, màu, size, tồn, số lượng, thêm giỏ, size chart gồm chiều cao/cân nặng và số đo, bảng chất liệu/phù hợp/bảo quản, đánh giá, sản phẩm liên quan. Nút disabled khi chưa chọn hoặc hết hàng. | FR05–06, FR21; BM02–03; products, variants, images, inventory, size_charts, reviews; trường mô tả và gợi ý size cần bổ sung DB |
 | C04 | `/cart` | M | Dòng hàng theo biến thể, sửa số lượng, xóa, tạm tính, lỗi tồn/giá thay đổi, checkout. Có empty state. | FR09; BM04, BM08; carts, cart_items, inventory |
 | C05 | `/checkout` | M | Chọn/thêm địa chỉ, người nhận, phương thức thanh toán mock, coupon, tạm tính/ship/giảm/tổng, ghi chú, xác nhận. | FR10, FR19; BM05–06, BM09; addresses, orders, order_items, coupons |
 | C06 | `/checkout/success/:orderCode` | M | Mã đơn, tổng, trạng thái thanh toán/đơn, CTA xem đơn/tiếp tục mua. | FR10–11; orders |
-| C07 | `/login` | S | Email, mật khẩu, lỗi mẫu; link đăng ký/quên mật khẩu. | FR07; users |
-| C08 | `/register` | S | Họ tên, email, số điện thoại, mật khẩu, xác nhận, validation. | FR07; BM01; users |
+| C07 | `/login` | S | Số điện thoại, mật khẩu, lỗi đăng nhập; link đăng ký. Khôi phục mật khẩu qua SMS thuộc BE phase sau. | FR07; users |
+| C08 | `/register` | S | Họ tên, số điện thoại, mật khẩu, xác nhận, validation. | FR07; BM01; users |
 | C09 | `/account/profile` | S | Thông tin tài khoản, chỉnh sửa, trạng thái. | FR08; BM01; users |
 | C10 | `/account/addresses` | S | Danh sách, thêm/sửa/xóa/đặt mặc định; form tỉnh/quận/phường. | FR08; BM01; addresses |
 | C11 | `/account/orders` | M | Tab/bộ lọc trạng thái, danh sách đơn với mã/ngày/tổng/trạng thái, mở chi tiết. | FR11; BM05; orders |
@@ -92,7 +109,7 @@ Mỗi route dưới đây có thể chứa modal/drawer; không cần tạo rout
 | A09 | `/admin/returns` | Hoãn | Bảng yêu cầu trả/hoàn, lọc trạng thái, số ngày chờ, người xử lý. | Yêu cầu bổ sung; DB chưa có |
 | A10 | `/admin/returns/:returnId` | Hoãn | Item, lý do/bằng chứng, duyệt/từ chối, xác nhận nhận hàng/kiểm hàng, số tiền hoàn, timeline, điều chỉnh tồn. | Yêu cầu bổ sung; DB chưa có |
 | A11 | `/admin/coupons` | Hoãn | Bảng mã, loại/giá trị/đơn tối thiểu/thời gian/lượt/status; form tạo/sửa. | FR19; BM09; coupons |
-| A12 | `/admin/customers` | Hoãn | Bảng tên/email/số điện thoại/trạng thái/số đơn; chi tiết drawer, không hiển thị password hash. | FR18; BM01; users |
+| A12 | `/admin/customers` | Hoãn | Bảng tên/số điện thoại/trạng thái/số đơn; chi tiết drawer, không hiển thị password hash. | FR18; BM01; users |
 | A13 | `/admin/reviews` | Hoãn | Bảng đánh giá và duyệt/ẩn, lọc rating/status. | product_reviews; đề xuất quản trị |
 | A14 | `/admin/reports` | Hoãn | Filter ngày/status; KPI, biểu đồ đơn/doanh thu, top sản phẩm, bảng tồn thấp, ghi chú cách tính. | FR20; BM10; orders, order_items, inventory |
 
@@ -142,7 +159,7 @@ Trang/component chỉ gọi service interface (`catalogService`, `cartService`, 
 
 ### 6.2 Bộ dữ liệu demo cần chuẩn bị cho màn khách
 
-- 4 danh mục, 16 sản phẩm theo §12.4, mỗi sản phẩm 2 màu và 3–4 size; có biến thể hết hàng/sắp hết, một sản phẩm ẩn, hai bảng size.
+- 4 danh mục, 17 sản phẩm theo §12.4, mỗi sản phẩm 1–2 màu và 3–4 size; có biến thể hết hàng/sắp hết, một sản phẩm ẩn, bảng size gắn riêng từng sản phẩm.
 - 2 khách; 2–3 địa chỉ; 3 coupon (hợp lệ, hết hạn/không đủ điều kiện). Có thể giữ admin/staff trong seed để dùng sau nhưng không hiển thị hoặc cho chọn trong thanh demo phase này.
 - 11 đơn theo §12.4 phủ các trạng thái chính; một đơn có nhiều item để demo trả một phần.
 - 4 yêu cầu trả seed ở `requested`, `refund_pending`, `refunded`, `rejected` để trình bày từ phía khách mà không cần thao tác admin.
@@ -152,7 +169,7 @@ Trang/component chỉ gọi service interface (`catalogService`, `cartService`, 
 ### 6.3 Kiến trúc, Git và deployment đề xuất cho phase 2
 
 - React + TypeScript + Vite + React Router; CSS Modules và token CSS ở §9, không bắt buộc UI library. Form dùng HTML semantic, validation ở tầng form/service. Có thể dùng thư viện icon nhỏ nhưng không dùng nhiều bộ component pha trộn.
-- Dùng **workspace hiện tại làm Git repo FE**, đặt `package.json`, `src/`, `public/` ở root cạnh file kế hoạch này. Workspace đã có `.git` nhưng chưa có commit hoặc remote; phase code tạo initial commit và sau đó liên kết GitHub remote do nhóm cung cấp/tạo. Repo có `README`, script `dev/build/preview`, `.env.example`, hướng dẫn demo và quy ước branch/PR.
+- Dùng **workspace hiện tại làm Git repo FE**, đặt `package.json`, `src/`, `public/` ở root cạnh file kế hoạch này. Repo đã có commit b5e7127 và remote origin tại https://github.com/vantri206/se310-thesis-FE.git; React + TypeScript + Vite đã được khởi tạo. Phase code làm việc trên checkout này, không khởi tạo Git lại. Repo có `README`, script `dev/build/preview`, `.env.example`, hướng dẫn demo và quy ước branch/PR.
 - Hai thành viên chia theo luồng khách: (A) khám phá sản phẩm + giỏ/checkout C01–C06, (B) tài khoản + đơn/trả/đánh giá C07–C15. Thống nhất route, type, layout và mock service trước khi làm đồng thời; tránh cùng sửa một file token/seed mà chưa phối hợp.
 - Vercel deploy SPA cần fallback route về `index.html`; biến môi trường API base URL để trống/mock trong phase UI. Không đưa credential hay dữ liệu thật lên repo/deploy.
 - Definition of done cho báo cáo: C01–C15 truy cập được; 8 luồng khách ở §4.3 chạy được hoặc có scenario seed rõ ràng; có state lỗi/empty/success; reload deep link hoạt động; desktop/mobile storefront dùng được; README ghi rõ UI mock và phần admin/BE chưa làm.
@@ -172,14 +189,14 @@ Trang/component chỉ gọi service interface (`catalogService`, `cartService`, 
 
 ## 8. Quy tắc demo cố định để agent code không phải hỏi lại
 
-Các giá trị ở đây là **giả định dành cho bản UI**. Hiển thị nhãn “Dữ liệu mô phỏng” tại thanh demo, không quảng bá chúng thành chính sách thật. Các trường `status` lưu bằng mã tiếng Anh, label UI bằng tiếng Việt.
+Các giá trị ở đây là **cấu hình nghiệp vụ tạm thời cho FE** và cần BE xác nhận trước khi vận hành. Giao diện mua sắm trình bày chúng như chính sách của Themis; phần nguồn gốc/cách reset nằm trong README. Các trường `status` lưu bằng mã tiếng Anh, label UI bằng tiếng Việt.
 
 | Chủ đề | Quyết định cho demo |
 |---|---|
 | Thị trường | Tiếng Việt, VND, địa chỉ Việt Nam; format tiền `vi-VN`, ngày `dd/MM/yyyy HH:mm`. Múi giờ hiển thị `Asia/Ho_Chi_Minh`; dữ liệu lưu ISO UTC. |
 | Đăng nhập | Khách vãng lai xem catalog và thêm giỏ. Checkout yêu cầu đăng nhập; sau login quay lại checkout. Giỏ khách lưu `localStorage`, merge theo `variantId` khi login, cộng số lượng rồi chặn ở mức tồn khả dụng; nếu trùng biến thể báo số lượng được giữ. |
-| Tài khoản demo | Thanh “Chế độ demo” cho chọn `Guest`, `Customer 1`, `Customer 2` và nút `Đặt lại dữ liệu`; không có Staff/Admin. Đây là giả lập session, không phải auth thật. Mỗi customer chỉ thấy đơn/địa chỉ/review/return của mình. |
-| Thanh toán | Hai lựa chọn `COD` và `Chuyển khoản mô phỏng`; không tích hợp cổng thanh toán. Đơn mới COD là `unpaid`; chuyển khoản mock là `pending`. Các đơn seed có thể mang trạng thái `paid/refund_pending/refunded` để trình bày lịch sử, còn khách không có nút xác nhận thanh toán. Quy trình admin sẽ được nối sau báo cáo. |
+| Tài khoản thử nghiệm | Đăng xuất trong Hồ sơ rồi đăng nhập Guest/Minh Tiến/Trần Bình; không có Staff/Admin. Mỗi customer chỉ thấy đơn/địa chỉ/review/return của mình. Dữ liệu đăng nhập nội bộ chỉ dành cho giai đoạn FE trước khi có BE. |
+| Thanh toán | Hai lựa chọn `COD` và `Chuyển khoản ngân hàng`; chưa tích hợp ngân hàng. Đơn mới COD là `unpaid`; chuyển khoản là `pending`. Các đơn seed có thể mang trạng thái `paid/refund_pending/refunded` để trình bày lịch sử, còn khách không có nút xác nhận thanh toán. Quy trình admin sẽ được nối sau báo cáo. |
 | Phí vận chuyển | 30.000đ cho đơn dưới 500.000đ; miễn phí từ 500.000đ sau giảm giá. Đây là rule mock riêng; tóm tắt checkout luôn hiện cách tính. |
 | Coupon | Một mã mỗi đơn; tính trên subtotal sản phẩm trước phí ship. Loại `percent` có `maxDiscountAmount` mock hoặc `fixed`; giảm không vượt subtotal. Kiểm tra hiệu lực, đơn tối thiểu, lượt còn lại, một lần/khách. Coupon chỉ tăng usage khi đặt hàng thành công; hủy đơn trước giao thì trả lượt, trả hàng sau giao không trả lượt. |
 | Hủy đơn | Customer chỉ hủy `pending` hoặc `confirmed`, bắt buộc lý do. Hủy nhả phần tồn đã reserve, hoàn lượt coupon trước giao và giữ snapshot đơn. Các hành động hủy của admin sau báo cáo. |
@@ -189,7 +206,7 @@ Các giá trị ở đây là **giả định dành cho bản UI**. Hiển thị
 | Tiền hoàn | `estimatedRefund` tính `unitPrice*qty - allocatedItemDiscount` theo snapshot dòng hàng; phí ship gốc không hoàn. Return mới tạo giữ `requested`, không hoàn tiền tự động. Seed có các case `refund_pending/refunded` để hiển thị; không nhập số tài khoản thật trong UI báo cáo. |
 | Trả không đạt | Seed có case `rejected` với lý do; khách thấy lý do và hướng liên hệ shop giả lập. Không có nút admin duyệt/từ chối trong phase này. |
 | Đánh giá | Chỉ item thuộc đơn `delivered`, tối đa một review cho mỗi `orderItemId`; rating 1–5 và comment 10–500 ký tự. Review mới `pending`; review published có sẵn trong seed để hiển thị trên C03. |
-| Gợi ý AI | Khối “Gợi ý cho bạn (mô phỏng)” xếp theo category đã xem/thêm giỏ, loại sản phẩm ẩn/hết hàng; fallback top bán chạy. Chỉ ghi event mock khi customer bật công tắc “Cho phép dùng hoạt động mua sắm để gợi ý” trong profile; Guest chỉ có gợi ý phổ biến, không lưu hành vi cá nhân. Không tuyên bố đã tích hợp AI thật. |
+| Gợi ý sản phẩm | Khối “Gợi ý cho bạn” xếp theo category đã xem/thêm giỏ, loại sản phẩm ẩn/hết hàng; fallback sản phẩm được quan tâm. Chỉ ghi event mock khi customer bật công tắc “Cho phép dùng hoạt động mua sắm để gợi ý” trong profile; Guest chỉ có gợi ý phổ biến. Chưa tích hợp mô hình AI. |
 | Báo cáo admin | Chưa có màn KPI/biểu đồ/CSV ở phase này. Công thức doanh thu và hoàn tiền sẽ chốt khi triển khai dashboard sau báo cáo, không phải việc của agent code C01–C15. |
 
 ## 9. Thiết kế giao diện dùng chung
@@ -212,17 +229,17 @@ Phong cách cửa hàng thời trang phổ thông: sạch, nhiều khoảng tr�
 | `--color-danger` | `#B43F3F` | Lỗi, hủy/từ chối |
 | `--color-info` | `#2765A0` | Đang giao/đang xử lý |
 
-Font: system stack `Inter` nếu có local, fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`; không phụ thuộc CDN. Base 16px, line-height 1.5; H1 32/40 desktop và 26/34 mobile, H2 24/32, H3 20/28, body 16/24, chú thích 14/20. Font weight 400/500/600/700. Spacing theo bội 4: 4/8/12/16/24/32/48/64px. Radius 8px cho input/button, 12px card/modal. Shadow rất nhẹ cho card nổi.
+Font: system stack `"Segoe UI", Arial, sans-serif` cho toàn bộ giao diện và heading tiếng Việt; không phụ thuộc CDN hoặc serif fallback thiếu dấu. Base 16px, line-height 1.5; H1 32/40 desktop và 26/34 mobile, H2 24/32, H3 20/28, body 16/24, chú thích 14/20. Font weight 400/500/600/700. Spacing theo bội 4: 4/8/12/16/24/32/48/64px. Radius 8px cho input/button, 12px card/modal. Shadow rất nhẹ cho card nổi.
 
-Container storefront max 1280px, padding ngang 32px desktop và 16px mobile. Desktop header nền trắng cao 72px, thanh demo 32px. Grid sản phẩm 4 cột ≥1200px, 3 cột 900–1199, 2 cột 600–899, 2 cột ở mobile ≥390 và 1 cột <390 nếu card quá chật. Bảng lịch sử đơn/return chuyển card hoặc scroll ngang ở <900px. Breakpoint chuẩn: 600, 900, 1200px.
+Container storefront max 1280px, padding ngang 32px desktop và 16px mobile. Header trắng gồm logo trái, tìm kiếm giữa, tài khoản/giỏ bên phải trên hàng 79px và danh mục ở hàng 46px; mobile có icon mở tìm kiếm và menu. Grid sản phẩm 4 cột desktop, 2 cột tablet/mobile. Bảng đơn/return chuyển card hoặc scroll ngang ở <900px. Breakpoint chính: 600, 900, 1200px.
 
 ### 9.2 Mẫu bố cục
 
 ```text
-Storefront desktop: [demo bar] / [logo | danh mục | search | tài khoản | giỏ]
+Storefront desktop: [logo | tìm kiếm | tài khoản | giỏ] / [danh mục]
                     [breadcrumb] [title + lead]
                     [content max 1280] [footer: trợ giúp/chính sách demo]
-Storefront mobile:  [demo bar] / [logo | search icon | cart | menu]
+Storefront mobile:  [logo | tìm kiếm | tài khoản | giỏ | menu]
                     [search mở toàn chiều rộng] [content] [footer]
 ```
 
@@ -233,7 +250,7 @@ Danh sách dùng filter toolbar phía trên và sidebar trên desktop nếu có 
 | Component | Đặc tả |
 |---|---|
 | Button | Cao 44px, padding ngang 16–20px; `primary`, `secondary`, `outline`, `danger`, `text`. Một CTA chính/section. Disabled có lý do gần nút, không chỉ giảm opacity. |
-| Textbox/Textarea | Label nằm trên, dấu `*` cho required, hint và lỗi dưới field; cao 44px, textarea min 100px. `type=email/tel/number` phù hợp. Trim dữ liệu text khi submit. |
+| Textbox/Textarea | Label nằm trên, dấu `*` cho required, hint và lỗi dưới field; cao 44px, textarea min 100px. Dùng `type=tel/number` phù hợp; email chưa triển khai. Trim dữ liệu text khi submit. |
 | Select/Combobox | Native select dùng cho trạng thái, size, tỉnh/quận/phường mock; nếu searchable thì keyboard hoạt động. Placeholder “Chọn …”, không là giá trị hợp lệ. |
 | Checkbox/Radio/Switch | Click cả label; nhóm payment dùng radio card; consent dùng switch có mô tả. |
 | Table | Header nền `#F1F3F5`, row min 56px, border đáy; sort chỉ ở cột có sort thật; pagination 10 dòng/trang; cột action phải có text/aria-label. |
@@ -249,9 +266,9 @@ Màu focus outline 2px primary, contrast đạt mức đọc được, mọi inp
 
 | Thành phần đồ án | Nguồn học cách bố trí | Thiết kế cụ thể của đồ án |
 |---|---|---|
-| Header + điều hướng | Kenta: điều hướng gọn; UNIQLO: phân cấp danh mục dễ thấy | Header trắng, logo text navy bên trái, 4 danh mục ở giữa, search/account/cart bên phải; mobile thu vào menu + search overlay. Không lấy logo/nhãn gốc. |
-| Home | CANIFA/YODY: ảnh thời trang và danh mục trực quan | Hero 2 cột, 4 category card, 2 dải sản phẩm; CTA navy; ảnh/placeholder riêng của đồ án. |
-| Listing | UNIQLO: bộ lọc/sort; CANIFA: màu sản phẩm trên card | Sidebar filter 240px, grid ảnh 3:4, sort trên grid, swatch nhỏ dưới tên/giá. |
+| Header + điều hướng | Kenta: điều hướng gọn; UNIQLO: phân cấp danh mục dễ thấy | Header trắng, logo text navy bên trái, search ở giữa, account/cart bên phải; danh mục ở hàng dưới. Mobile thu vào menu + search overlay. Không lấy logo/nhãn gốc. |
+| Home | CANIFA/YODY: ảnh thời trang và danh mục trực quan | Hero 2 cột dùng ảnh YODY đã tải, 4 category card, dải sản phẩm và editorial dùng ảnh Coolmate đã tải; CTA navy. |
+| Listing | UNIQLO: bộ lọc/sort; CANIFA: màu sản phẩm trên card | Sidebar filter 240px theo danh mục/size/chất liệu/phù hợp cho/giá/tồn, grid ảnh 3:4, sort trên grid, swatch nhỏ dưới tên/giá. |
 | Product detail | Kenta: khối mua đơn giản; YODY: gallery/size; Coolmate: thông tin hỗ trợ gần nút mua | Gallery trái, khối mua phải, size chart link ngay cạnh size, box đổi trả dưới CTA; review và sản phẩm liên quan ở dưới. |
 | Cart/checkout | Tổng hợp pattern e-commerce thông thường, ưu tiên rõ biến thể và tổng tiền theo PTYC | Dòng hàng ảnh + size/màu + qty; summary sticky desktop; checkout 2 cột với form trái và summary phải. |
 | Account/order/return | Chủ yếu bám PTYC, ý kiến giảng viên và dữ liệu DB; không clone một brand | Sidebar tài khoản nhất quán; timeline trạng thái đơn; form trả theo từng item; thông tin giao thất bại/hoàn tiền đọc từ lịch sử seed. |
@@ -260,7 +277,7 @@ Màu focus outline 2px primary, contrast đạt mức đọc được, mọi inp
 C02 desktop: [breadcrumb + H1]
              [lọc 240px] | [số kết quả ------ sort]
              [danh mục]  | [card][card][card][card]
-             [size/màu]  | [card][card][card][card]
+             [size/chất liệu/phù hợp] | [card][card][card][card]
              [giá/tồn]   | [pagination]
 
 C03 desktop: [breadcrumb]
@@ -278,15 +295,15 @@ Mức sử dụng màu: nền và card trắng chiếm phần lớn diện tích
 
 ## 10. Đặc tả từng màn để implement
 
-Quy ước bảng dưới: **Input** ghi rõ loại và required (`*`); **Hiển thị** bao gồm cột bảng/card; **Hành động** nêu kết quả dữ liệu và route. Tất cả bảng có search/filter nêu rõ, 10 dòng/trang; nếu dữ liệu demo ít vẫn hiển thị pager khi >10. Tham số `:slugOrId`, `:orderCode`, `:returnId` phải đọc từ URL và trả 404 nếu không tìm thấy.
+Quy ước bảng dưới: **Input** ghi rõ loại và required (`*`); **Hiển thị** bao gồm cột bảng/card; **Hành động** nêu kết quả dữ liệu và route. Tất cả bảng có search/filter nêu rõ, 10 dòng/trang; nếu dữ liệu demo ít vẫn hiển thị pager khi >10. Tham số `:productId`, `:orderCode`, `:returnId` phải đọc từ URL và trả 404 nếu không tìm thấy.
 
 ### 10.1 Storefront và tài khoản khách
 
-**C01 — Trang chủ `/`.** Header cố định theo §9. Hero trái: tiêu đề “Phong cách mỗi ngày”, mô tả ngắn, nút “Khám phá sản phẩm” → C02; phải: ảnh thời trang. Hàng danh mục 3–4 card ảnh/tên → C02 với `category`. Hai section “Sản phẩm mới” và “Gợi ý cho bạn (mô phỏng)” mỗi section 4 card C03; khi Guest section thứ hai là “Được quan tâm”. Footer: liên kết FAQ demo, chính sách trả demo, thông tin đồ án. Search header nhập keyword rồi Enter/nút kính lúp → `/products?q=...`; cart badge là tổng quantity. Dữ liệu: categories active, products active/available, recommendation IDs; không hiển thị sản phẩm hidden.
+**C01 — Trang chủ `/`.** Header cố định theo §9. Hero trái: tiêu đề “Mặc đẹp theo cách của bạn.”, mô tả ngắn, nút “Khám phá bộ sưu tập” → C02; phải: ảnh thời trang YODY đã tải. Bốn card danh mục ảnh/tên → C02 với `category`. Hai section “Thiết kế mới” và “Gợi ý cho bạn” mỗi section 4 card C03; khi Guest section thứ hai là “Được quan tâm”. Một khối editorial có ảnh Coolmate đã tải và CTA áo thun. Footer: liên kết catalog/đơn và thông tin hỗ trợ khách. Search header nhập keyword rồi Enter/nút kính lúp → `/products?q=...`; cart badge là tổng quantity. Dữ liệu: categories active, products active/available, recommendation IDs; không hiển thị sản phẩm hidden.
 
-**C02 — Danh sách/tìm kiếm `/products`.** Breadcrumb Home > Sản phẩm hoặc danh mục. Desktop: filter sidebar 240px, phải là title, số kết quả, sort và grid. Input `q` textbox tìm kiếm; `category` single select; `size` multi checkbox, `color` multi swatch checkbox, giá `minPrice`/`maxPrice` number không âm, `inStock` checkbox; sort select `newest|price_asc|price_desc|name_asc`; nút “Áp dụng” và “Xóa lọc”. URL query là source of truth, back/forward giữ filter, page mặc định 1 và reset 1 khi đổi filter. Grid card có giá thấp nhất của variant bán được, ảnh, tên, category, swatch, badge hết hàng; click → C03. Không kết quả: “Không tìm thấy sản phẩm”, nút Xóa lọc. Validation `minPrice <= maxPrice`, không cho số âm.
+**C02 — Danh sách/tìm kiếm `/products`.** Breadcrumb Home > Sản phẩm hoặc danh mục. Desktop: filter sidebar 240px, phải là title, số kết quả, sort và grid. Input `q` textbox tìm kiếm; `category` single select; `size` multi checkbox; `material` multi checkbox với mã ổn định `cotton|denim|synthetic`; `suitableFor` multi checkbox với mã `daily|work|casual|outdoor`; giá `minPrice`/`maxPrice` number không âm; `inStock` checkbox. Sort select `newest|price_asc|price_desc|name_asc`; nút “Áp dụng” và “Xóa lọc”. Nhiều lựa chọn trong cùng nhóm là OR, các nhóm khác nhau là AND. URL query là source of truth, back/forward giữ filter, page mặc định 1 và reset 1 khi đổi filter. Grid card có giá thấp nhất của variant bán được, ảnh, tên, category, swatch, badge hết hàng; click → C03. Không kết quả: “Không tìm thấy sản phẩm”. Validation `minPrice <= maxPrice`, không cho số âm. Không có filter màu ở C02; màu vẫn chọn theo biến thể tại C03.
 
-**C03 — Chi tiết `/products/:slugOrId`.** Breadcrumb danh mục > tên. Trái gallery ảnh lớn 3:4 và thumbnail; đổi màu đổi ảnh phù hợp nếu có, fallback ảnh chính. Phải: tên, SKU của variant đã chọn (hoặc dấu `—`), rating trung bình/đếm review, giá, chất liệu, màu swatch có text, size chips, link “Bảng kích thước” mở modal chứa các cột `sizeLabel, chestCm, waistCm, hipCm, lengthCm, notes`, tồn khả dụng, quantity stepper min 1/max available, nút “Thêm vào giỏ”, thông tin giao/đổi trả demo. Dưới: accordion mô tả/bảo quản, review list (rating, comment, ngày), sản phẩm liên quan 4 card. Chọn màu làm mới tập size hợp lệ; variant hết hàng disabled kèm “Hết hàng”. Không chọn đủ size+màu thì nút thêm giỏ disabled và hint; thêm thành công cập nhật cart badge, mở mini-cart/drawer với CTA C04 và “Tiếp tục mua”. URL có thể nhận `?color=...&size=...` nhưng không bắt buộc.
+**C03 — Chi tiết `/products/:productId`.** Breadcrumb danh mục > tên. Trái gallery ảnh lớn 3:4 và thumbnail; đổi màu đổi ảnh phù hợp nếu có, fallback ảnh chính. Phải: tên, SKU của variant đã chọn (hoặc dấu `—`), rating trung bình/đếm review, giá, chất liệu, màu swatch có text, size chips, link “Bảng kích thước” mở modal chứa `sizeLabel, heightMinCm, heightMaxCm, weightMinKg, weightMaxKg, chestCm, waistCm, hipCm, lengthCm, notes`, tồn khả dụng, quantity stepper min 1/max available, nút “Thêm vào giỏ”, thông tin giao/đổi trả. Khi chọn size, hiển thị ngay khoảng chiều cao/cân nặng tương ứng. Dưới: bảng mô tả ngắn gồm `material`, `suitableFor`, `careInstructions`, ảnh sản phẩm, review list và sản phẩm liên quan. Chọn màu làm mới tập size hợp lệ; variant hết hàng disabled. Không chọn đủ size+màu thì nút thêm giỏ disabled và hint; thêm thành công cập nhật cart badge và có link đến C04. URL có thể nhận `?color=...&size=...` nhưng không bắt buộc. Bảng size seed gắn từng `productId`, chỉ có những size sản phẩm bán; các khoảng đo hiện là tham khảo và cần đo lại cho từng mẫu trước khi bán thật.
 
 **C04 — Giỏ hàng `/cart`.** Desktop 8/4: danh sách dòng hàng và summary; mobile xếp dọc. Mỗi row: checkbox chọn mua (mặc định true), ảnh → C03, tên, size/màu/SKU, đơn giá hiện tại, stepper quantity, line total, nút Xóa; thông báo khi giá/stock khác snapshot lúc thêm. Summary `subtotal` chỉ hàng được chọn, số mặt hàng, phí ship dự kiến, coupon sẽ áp ở checkout, nút “Tiến hành đặt hàng” → C05. Xóa mở confirm nhỏ; sửa quantity cập nhật service/persistence. Quantity 1..available; nếu available 0 hoặc variant inactive, row cảnh báo và không checkout được cho đến khi bỏ/xóa. Empty: CTA C02. Giỏ Guest tồn tại sau refresh.
 
@@ -294,11 +311,11 @@ Quy ước bảng dưới: **Input** ghi rõ loại và required (`*`); **Hiển
 
 **C06 — Đặt hàng thành công `/checkout/success/:orderCode`.** Card giữa trang icon success, mã đơn, ngày đặt, tổng, payment method/status, order status, 3 bước tiếp theo giả lập; nút “Xem chi tiết đơn” → C12, “Tiếp tục mua” → C02. Chỉ mở được order của customer hiện tại; direct URL sai/khác người → 404 hoặc access denied. Refresh vẫn có dữ liệu từ mock persistence.
 
-**C07 — Đăng nhập `/login`.** Card 420px giữa trang, input `email*` email và `password*` password, nút hiện/ẩn mật khẩu, “Đăng nhập”, link C08, link “Quên mật khẩu” mở modal giải thích demo chưa gửi email (không để link chết). Demo account helper chỉ hiển thị ở chế độ demo, không lộ mật khẩu thật. Validation email chuẩn cơ bản, password không rỗng; sai credential hiện alert, không phân biệt email tồn tại. Thành công merge guest cart và chuyển `returnTo` nếu là route nội bộ hợp lệ, mặc định C09.
+**C07 — Đăng nhập `/login`.** Card giữa trang, input `phone*` 10 chữ số bắt đầu bằng 0 và `password*`, “Đăng nhập”, link C08. Chưa hiển thị khôi phục mật khẩu cho đến khi có luồng SMS phía BE. Sai credential hiện alert chung, không tiết lộ số điện thoại có tồn tại. Thành công merge guest cart và chuyển `returnTo` nếu là route nội bộ hợp lệ, mặc định C09. Tài khoản báo cáo: Minh Tiến, `0123456789` / `123456`.
 
-**C08 — Đăng ký `/register`.** Card/form: `fullName*` text 2–150, `email*` email, `phone*` tel 10 số, `password*` password min 8, `confirmPassword*` password; checkbox đồng ý điều khoản demo. Lỗi trùng email, mật khẩu không khớp/không đủ dài, phone sai ngay dưới field; submit tạo customer mock, auto-login và → C09. Link C07. Không tạo trường role/status cho người dùng tự chọn.
+**C08 — Đăng ký `/register`.** Card/form: `fullName*` text 2–150, `phone*` tel 10 số, `password*` password min 6, `confirmPassword*` password; checkbox đồng ý điều khoản. Lỗi trùng số điện thoại, mật khẩu không khớp/không đủ dài, phone sai; submit tạo customer mock, auto-login và → C09. Link C07. Email chưa triển khai; không tạo trường role/status cho người dùng tự chọn.
 
-**C09 — Hồ sơ `/account/profile`.** Account sidebar `Hồ sơ / Địa chỉ / Đơn hàng / Trả hàng / Đánh giá`. Card thông tin: `fullName*`, `email` read-only, `phone*`; nút “Lưu thay đổi” chỉ active khi dirty/valid; card bảo mật chỉ thông báo đổi mật khẩu chưa có trong phạm vi demo (không có nút chết). Switch consent gợi ý kèm mô tả dữ liệu event; tắt thì xóa event cá nhân mock và chuyển khối gợi ý về phổ biến. Hiển thị ngày tham gia/status. Chỉ customer của session được mở.
+**C09 — Hồ sơ `/account/profile`.** Account sidebar `Hồ sơ / Địa chỉ / Đơn hàng / Trả hàng / Đánh giá`. Card thông tin: `fullName*`, `phone*`; số điện thoại là định danh đăng nhập nên phải unique khi cập nhật. Switch consent gợi ý kèm mô tả dữ liệu event; tắt thì xóa event cá nhân mock và chuyển khối gợi ý về phổ biến. Hiển thị ngày tham gia/status. Chỉ customer của session được mở.
 
 **C10 — Địa chỉ `/account/addresses`.** Danh sách address card với tên/số điện thoại/địa chỉ/default; nút “Thêm địa chỉ”, “Sửa”, “Xóa”, “Đặt mặc định”. Form drawer có `recipientName*`, `recipientPhone*`, `province*`, `district*`, `ward*`, `addressLine*`, `postalCode`, `isDefault` checkbox, theo rule C05. Khi đổi province reset district/ward; đổi district reset ward. Không xóa địa chỉ duy nhất nếu đang được dùng ở checkout hiện tại; đơn cũ giữ snapshot. Xóa có confirm, default duy nhất. Empty có CTA thêm.
 
@@ -328,7 +345,7 @@ Phần dưới giữ ý tưởng màn admin để không mất truy vết PTYC. 
 
 **A06 — Tồn kho `/admin/inventory`.** Bảng `SKU, sản phẩm, size, màu, onHand, reserved, available, lowStockThreshold, updatedAt`; search SKU/name, filter low stock/status. Nút “Điều chỉnh” mở modal `adjustmentType*` increase/decrease, `quantity*` int >0, `reason*` 10–300; không làm onHand < reserved. Threshold sửa bằng number ≥0, lưu riêng. Lịch sử điều chỉnh mock drawer `date, actor, delta, reason` để giải thích nguồn số liệu; không sửa trực tiếp onHand bằng textbox trong bảng. Badge cảnh báo nếu available ≤ threshold.
 
-**A07 — Đơn hàng `/admin/orders`.** Toolbar search orderCode/email/phone, filter order status/payment status/payment method, range date, sort newest; bảng `orderCode, placedAt, customer, số item, total, paymentMethod, paymentStatus, orderStatus, action Xem`; row → A08. Tabs nhanh `Mới / Cần đóng gói / Đang giao / Giao thất bại / Hoàn về`. Có số lượng badge cần xử lý.
+**A07 — Đơn hàng `/admin/orders`.** Toolbar search orderCode/phone, filter order status/payment status/payment method, range date, sort newest; bảng `orderCode, placedAt, customer, số item, total, paymentMethod, paymentStatus, orderStatus, action Xem`; row → A08. Tabs nhanh `Mới / Cần đóng gói / Đang giao / Giao thất bại / Hoàn về`. Có số lượng badge cần xử lý.
 
 **A08 — Chi tiết đơn `/admin/orders/:orderCode`.** Header code/status/payment; card customer/contact và shipping snapshot; bảng item như C12; summary; timeline order + delivery attempts; `customerNote`, `cancelReason` nếu có. Panel action chỉ hiển thị transition hợp lệ: pending → “Xác nhận”, confirmed → “Bắt đầu đóng gói”, packing → “Bàn giao vận chuyển” (yêu cầu COD hoặc payment paid), shipping → “Đánh dấu đã giao” hoặc “Giao thất bại”. `Giao thất bại` modal `reason*` select, `note*` textarea 10–300, `attemptedAt*` datetime, `attemptNumber` auto; sau đó action `Giao lại` nếu còn lượt và không refused, hoặc `Hoàn về shop`. `Xác nhận đã về shop` modal kiểm hàng `passed/failed` + ghi chú; passed mới tăng tồn. Có nút hủy ở trạng thái cho phép, lý do bắt buộc. Chuyển khoản mô phỏng có “Xác nhận đã thanh toán” khi pending; sau hoàn về có “Xác nhận đã hoàn tiền” khi refund pending. Mỗi action ghi event và cập nhật C12/A07 ngay.
 
@@ -338,7 +355,7 @@ Phần dưới giữ ý tưởng màn admin để không mất truy vết PTYC. 
 
 **A11 — Mã giảm giá `/admin/coupons`.** Bảng `code, type, value, minimumOrderAmount, startsAt, expiresAt, usageCount/usageLimit, status`; search code/filter status. Drawer form `code*` uppercase unique ≤100, `discountType*` fixed/percent, `discountValue*` >0 (percent ≤100), `maxDiscountAmount` number ≥0 khi percent, `minimumOrderAmount*` ≥0, `startsAt*` datetime, `expiresAt*` datetime > start, `usageLimit*` int >0, `perUserLimit` int mặc định 1, `status*`; CTA Tạo/Lưu/Ẩn. Không xóa coupon đã dùng; checkout cập nhật ngay.
 
-**A12 — Khách hàng `/admin/customers`.** Bảng `fullName, email, phone, role, status, createdAt, orderCount, totalSpent`; search name/email/phone, filter status. Click mở drawer thông tin cơ bản và 5 đơn gần nhất link A08; admin có nút `Khóa/Mở` với confirm và reason, staff chỉ xem. Không hiển thị `passwordHash`, địa chỉ mặc định chỉ khi cần xử lý đơn; không có nút “xem dữ liệu hành vi” trong demo.
+**A12 — Khách hàng `/admin/customers`.** Bảng `fullName, phone, role, status, createdAt, orderCount, totalSpent`; search name/phone, filter status. Click mở drawer thông tin cơ bản và 5 đơn gần nhất link A08; admin có nút `Khóa/Mở` với confirm và reason, staff chỉ xem. Không hiển thị `passwordHash`, địa chỉ mặc định chỉ khi cần xử lý đơn; không có nút “xem dữ liệu hành vi” trong demo.
 
 **A13 — Đánh giá `/admin/reviews`.** Bảng `product, customer, orderCode, rating, comment preview, createdAt, status`; search product/customer, filter status/rating. Click mở drawer full comment; action `Duyệt`, `Ẩn` và reason optional; cập nhật C03/C15. Không sửa rating/comment của khách.
 
@@ -346,10 +363,10 @@ Phần dưới giữ ý tưởng màn admin để không mất truy vết PTYC. 
 
 ### 10.3 Màn và overlay dùng chung
 
-- **404:** đường dẫn sai; nút về trang chủ. **403:** Guest vào account/customer route hoặc Customer 1 cố mở dữ liệu Customer 2; có link đăng nhập/chọn customer demo. Không tạo route admin ở phase này. Guard chỉ là mô phỏng UI.
+- **404:** đường dẫn sai hoặc dữ liệu không thuộc tài khoản, nút về trang chủ. Guest vào account/customer route được chuyển về đăng nhập và giữ `returnTo`; Customer 1 không xem dữ liệu Customer 2. Không tạo route admin ở phase này. Guard FE không thay thế kiểm tra quyền ở BE.
 - **Confirm hủy/xóa/ẩn:** nêu đối tượng và tác động, nút chính có động từ cụ thể, nút “Quay lại”. Nếu cần lý do, field bắt buộc nằm trong modal.
 - **Loading/error:** một component skeleton/card/table và một error panel có “Thử lại”; các trang không được render trắng.
-- **Chính sách demo:** link từ footer/C03/C05 mở modal hoặc route tĩnh trong app, nêu quy tắc §8 về 7 ngày, điều kiện và cách tính tiền; không tạo route riêng bắt buộc.
+- **Chính sách đổi trả:** link từ footer/C03/C05 mở route tĩnh `/policies/returns`, nêu quy tắc §8 về 7 ngày, điều kiện và cách tính tiền.
 
 ## 11. Mô hình trạng thái và tính toán bắt buộc
 
@@ -415,12 +432,12 @@ estimatedRefund = sum(estimatedItemRefund), giới hạn không vượt phần i
 
 | Type | Field tối thiểu cần có | Nguồn logical DB / ghi chú |
 |---|---|---|
-| `User` | `id, fullName, email, phone, role, status, createdAt, consentRecommendations` | `users`; `consentRecommendations` bổ sung |
+| `User` FE hiện tại | `id, fullName, phone, createdAt, consentRecommendations` | `users`; email chưa triển khai, `consentRecommendations` bổ sung |
 | `Address` | `id, userId, recipientName, recipientPhone, addressLine, ward, district, province, postalCode, isDefault, createdAt` | `addresses` |
 | `Category` | `id, name, slug, description, displayOrder, status` | `categories` |
 | `Size`, `Color` | `id, name, displayOrder/status`; color có `hexCode` | `sizes`, `colors` |
 | `SizeChart` | `id, name, description, categoryId, items[]` với `sizeLabel, chestCm, waistCm, hipCm, lengthCm, notes, displayOrder` | `size_charts`, `size_chart_items` |
-| `Product` | `id, slug, categoryId, sizeChartId, name, description, material, basePrice, status, createdAt, updatedAt, images[], variantIds[]` | `products`, `product_images`; slug bổ sung |
+| `Product` | `id, slug, categoryId, sizeChartId, name, description, material, materialGroup, suitableFor[], careInstructions, basePrice, status, createdAt, updatedAt, images[], variantIds[]` | `products`, `product_images`; `materialGroup`/`suitableFor[]` là facet mới; slug bổ sung |
 | `ProductImage` | `id, productId, url, altText, colorId?, sortOrder, isPrimary` | `product_images`; mapping màu/thứ tự bổ sung |
 | `Variant` | `id, productId, sizeId, colorId, sku, price, status` | `product_variants` |
 | `Inventory` | `variantId, onHand, reserved, lowStockThreshold, updatedAt, movements[]` | `inventory`; movements bổ sung |
@@ -443,9 +460,9 @@ Trong FE, ID là string. Adapter chuyển `_id` MongoDB/DTO .NET thành `id`. Kh
 | Nhóm | Seed bắt buộc |
 |---|---|
 | Danh mục | `Áo thun`, `Áo sơ mi`, `Quần`, `Áo khoác`; slug không dấu, order 1–4. |
-| Sản phẩm | 16 sản phẩm tên tiếng Việt tự viết, giá khoảng 149.000–899.000đ; mỗi category 4 sản phẩm; mỗi item có ảnh chính + ít nhất 1 ảnh phụ hoặc placeholder nhất quán; 2–4 màu, 3 size S/M/L (một số XL). Có 1 hidden product, 2 variant hết hàng, 2 low stock. |
+| Sản phẩm | 17 sản phẩm tên tiếng Việt, giá 199.000–899.000đ; P01–P16 có ảnh Kenta, P17 có ảnh YODY; 1–2 màu theo ảnh, 3 size S/M/L (một số XL). Có 1 hidden product, 2 variant hết hàng, 2 low stock. |
 | Size chart | Ít nhất 2 chart (`Áo`, `Quần`) với cột số đo đủ để C03 hiển thị; gán đúng category/product. |
-| Tài khoản | `customer1`, `customer2` với tên/email giả, không dùng người thật; thanh demo chọn Guest/Customer 1/Customer 2, không cần công khai credential. Customer1 có 2 địa chỉ, customer2 có 1. |
+| Tài khoản | `customer1` là Minh Tiến (`0123456789` / `123456`), `customer2` là Trần Bình (`0912345678` / `123456`); chuyển bằng đăng xuất/đăng nhập. Customer1 có 2 địa chỉ, customer2 có 1. |
 | Coupon | `WELCOME10` 10%, min 300.000đ, max 100.000đ, còn lượt; `EXPIRED20` hết hạn; `SAVE50` giảm 50.000đ min 500.000đ. |
 | Đơn | 11 order của customer1/2: pending, confirmed, packing, shipping, delivered trong 7 ngày, delivered >7 ngày, cancelled, delivery_failed (attempt 1), returned_to_seller (customer_refused) và hai delivered làm nguồn return. Một delivered có 2 item để tạo return một phần. Chuyển khoản mock có 1 paid và 1 pending. |
 | Return | 4 request thuộc delivered orders: requested, refund_pending, refunded, rejected để khách xem đủ trạng thái. Không seed return từ đơn chưa delivered. |
@@ -460,7 +477,7 @@ Các chữ ký dưới là contract chức năng, agent có thể đổi tên h�
 
 | Service | Phương thức |
 |---|---|
-| `authService` | `getSession`, `login(email,password)`, `register(input)`, `logout`, `switchDemoCustomer(guest|customer1|customer2)` |
+| `authService` | `getSession`, `login(phone,password)`, `register(input)`, `logout`, `switchDemoCustomer(guest|customer1|customer2)` |
 | `catalogService` | `listProducts(filters,page)`, `getProduct(idOrSlug)`, `listCategories`, `getSizeChart(id)` |
 | `cartService` | `getCart`, `addItem(variantId,qty)`, `updateQuantity`, `removeItem`, `setSelected`, `mergeGuestCart` |
 | `checkoutService` | `validateCheckout(cart, address, coupon)`, `placeOrder(input)`; thao tác đặt hàng idempotent trong phiên submit |
@@ -470,38 +487,39 @@ Các chữ ký dưới là contract chức năng, agent có thể đổi tên h�
 | `reviewService` | `listProductReviews`, `listMyReviewableItems`, `submitReview` |
 | `recommendationService` | `recordEvent`, `getRecommendations(userId?)`, `setConsent` |
 
-Các service trả domain model đã chuẩn hóa hoặc lỗi typed có `code, message, field?`; UI map lỗi field vào form, lỗi nghiệp vụ vào alert. Khi BE sẵn sàng, thêm `http` adapter cùng interface; UI không biết service đang mock hay HTTP. `VITE_DATA_SOURCE=mock|api`, `VITE_API_BASE_URL` được đọc tại composition root. Không giả định route API .NET trước khi BE chốt; adapter chỉ có mapper/placeholder contract, không gọi endpoint chưa có.
+**Kiến trúc đích:** service trả domain model đã chuẩn hóa hoặc lỗi typed có `code, message, field?`; UI map lỗi field vào form, lỗi nghiệp vụ vào alert. `VITE_DATA_SOURCE=mock|api` và `VITE_API_BASE_URL` được đọc tại composition root. **Trạng thái code hiện tại:** `src/api.ts` đã có REST contract và HTTP client, nhưng C01–C15 vẫn gọi mock service đồng bộ trong `src/services.ts`; chưa có composition root/adapter bất đồng bộ dùng chung. Không được bật API mode hoặc tuyên bố thay env là nối BE ngay. Bước tích hợp tiếp theo là chuyển component sang cùng interface async, hoàn tất adapter mock/HTTP, rồi kiểm thử contract với .NET API. FE đề xuất REST contract `/api/v1` ở §14.
 
 Các phương thức tạo/sửa catalog, cập nhật tồn, xử lý delivery attempt, duyệt return, hoàn tiền, quản trị review và báo cáo **chưa cần hiện thực** trong phase báo cáo UI. Domain type có thể giữ trường để hiển thị dữ liệu seed; không cần tạo admin service hoặc route rỗng.
 
 ### 12.4 Danh mục seed và địa chỉ mẫu đủ để code ngay
 
-Tên và giá dưới là **dữ liệu giả lập tự tạo**, không dùng SKU/tên/ảnh của website khảo sát. Mỗi sản phẩm có size S/M/L; P04, P08, P12, P16 có thêm XL. Mỗi sản phẩm có hai màu ghi trong bảng, tạo đủ tổ hợp size×màu và SKU `Pxx-SIZE-COLORCODE`. Giá variant mặc định bằng giá bảng; với XL cộng 20.000đ. `onHand` mặc định 12, `reserved` mặc định 0, threshold 3; riêng P02-M-Đen = 0, P11-L-Xanh = 0, P07-S-Trắng = 2 và P15-M-Nâu = 2 để có case hết/sắp hết. P16 là hidden. `basePrice` bằng giá bảng.
+Tên, giá và SKU bên dưới là dữ liệu catalog của Themis. Ảnh chụp mẫu được tải từ những website ghi trong manifest để phục vụ giao diện. Mỗi sản phẩm có size S/M/L; P04, P08, P12, P16 có thêm XL. Seed tạo tổ hợp size×màu, SKU `Pxx-SIZE-INDEX`; giá XL cộng 20.000đ. `onHand` mặc định 12, `reserved` mặc định 0; P02-M-màu đầu và P11-L-màu đầu hết hàng, P07-S-màu đầu và P15-M-màu đầu còn 2. P16 ẩn khỏi catalog. Màu/ảnh được ghép theo sản phẩm thực tế trong `src/seed.ts`; mỗi variant giữ `imageUrl` riêng để giỏ, đơn và checkout hiển thị đúng màu.
 
 | ID | Danh mục | Tên tự tạo | Giá VND | Màu |
 |---|---|---|---:|---|
-| P01 | Áo thun | Áo thun Cotton Everyday | 199000 | Trắng, Đen |
-| P02 | Áo thun | Áo thun Boxy Street | 259000 | Đen, Xanh navy |
-| P03 | Áo thun | Áo thun Modal Mềm | 289000 | Trắng, Xám |
-| P04 | Áo thun | Áo thun Graphic Weekend | 329000 | Kem, Đen |
-| P05 | Áo sơ mi | Sơ mi Oxford Cơ Bản | 449000 | Trắng, Xanh nhạt |
-| P06 | Áo sơ mi | Sơ mi Linen Thoáng | 499000 | Kem, Nâu |
-| P07 | Áo sơ mi | Sơ mi Kẻ Dọc Modern | 529000 | Trắng, Xanh navy |
-| P08 | Áo sơ mi | Sơ mi Dài Tay City | 559000 | Xám, Đen |
-| P09 | Quần | Quần Jeans Straight | 599000 | Xanh denim, Đen |
-| P10 | Quần | Quần Chino Relaxed | 549000 | Kem, Nâu |
-| P11 | Quần | Quần Short Active | 349000 | Xanh navy, Đen |
-| P12 | Quần | Quần Ống Rộng Daily | 649000 | Xám, Kem |
-| P13 | Áo khoác | Áo khoác Gió Light | 699000 | Đen, Xanh navy |
-| P14 | Áo khoác | Áo khoác Denim Weekend | 799000 | Xanh denim, Đen |
-| P15 | Áo khoác | Áo khoác Bomber City | 899000 | Nâu, Đen |
-| P16 | Áo khoác | Áo khoác Fleece Warm | 749000 | Xám, Kem |
+| P01 | Áo thun | Áo thun Body Cotton | 199000 | Đen, Trắng |
+| P02 | Áo thun | Áo thun Boxy Cotton | 259000 | Xanh dương, Đỏ |
+| P03 | Áo thun | Áo thun Cotton Oversize | 289000 | Xanh nhạt, Xanh lá |
+| P04 | Áo thun | Áo thun dệt kim sọc ngang | 329000 | Sọc navy |
+| P05 | Áo sơ mi | Sơ mi caro Cotton | 449000 | Caro đỏ, Caro đen |
+| P06 | Áo sơ mi | Sơ mi caro dáng rộng | 499000 | Caro đỏ |
+| P07 | Áo sơ mi | Sơ mi Cotton tay dài | 529000 | Đỏ |
+| P08 | Áo sơ mi | Sơ mi họa tiết tay ngắn | 559000 | Vàng họa tiết |
+| P09 | Quần | Quần jean đen rách | 599000 | Đen |
+| P10 | Quần | Quần jean đen Slimfit | 549000 | Đen |
+| P11 | Quần | Quần jean Classic | 349000 | Xanh denim |
+| P12 | Quần | Quần jean Slimfit co giãn | 649000 | Đen, Xanh denim |
+| P13 | Áo khoác | Áo blazer Premium | 699000 | Be |
+| P14 | Áo khoác | Áo khoác dù hai lớp | 799000 | Đen, Xanh navy |
+| P15 | Áo khoác | Áo khoác dù AirFlex | 899000 | Đen, Trắng |
+| P16 | Áo khoác | Áo khoác dù không nón | 749000 | Xám than, Xanh navy |
+| P17 | Áo thun | Áo thun Cotton Premium | 299000 | Trắng |
 
-Color code: Trắng `TR`, Đen `DE`, Xanh navy `XN`, Xám `XA`, Kem `KE`, Nâu `NA`, Xanh nhạt `XL`, Xanh denim `XD`. Hex swatch tương ứng `#F6F5F0`, `#1E2328`, `#243B60`, `#858C93`, `#E9DCC5`, `#8A6046`, `#A9C9DE`, `#486B8C`. Ảnh seed: file local `public/images/products/P01-1.webp`... nếu chưa có ảnh được phép sử dụng thì component dùng placeholder nền trung tính với tên sản phẩm, không hotlink ảnh từ 5 website khảo sát. Mỗi ảnh phải có alt lấy từ tên + màu/góc chụp; lỗi ảnh tự fallback.
+Ảnh P01–P16 là JPG tải từ Kenta; P17 có bốn góc chụp WebP tải từ YODY. Ảnh editorial trang chủ lấy từ YODY và Coolmate. File nguồn: `public/images/products/sources.json` và `public/images/editorial-sources.json`; không có ảnh AI trong repo. Khi nối .NET API, `imageUrl` trong DTO thay đường dẫn mock. Tên sản phẩm và giá ở bảng là dữ liệu của Themis, chưa phải giá/tên từ website nguồn ảnh.
 
 Địa chỉ dropdown mock: `Hồ Chí Minh` → `Quận 1` → `Bến Nghé`, `Đa Kao`; `Hồ Chí Minh` → `Bình Thạnh` → `Phường 11`, `Phường 25`; `Hà Nội` → `Ba Đình` → `Điện Biên`, `Kim Mã`; `Đà Nẵng` → `Hải Châu` → `Hải Châu 1`, `Thanh Bình`. Đây là dữ liệu demo để form chọn được, không tuyên bố danh mục hành chính cập nhật. `recipientPhone` dùng regex demo `^0\d{9}$`.
 
-Các đơn seed có mã `DEMO-1001`…`DEMO-1009`; order 1001 pending, 1002 confirmed, 1003 packing, 1004 shipping COD, 1005 delivered gần đây gồm P01 + P09 để trả một phần, 1006 delivered cũ >7 ngày, 1007 cancelled, 1008 delivery_failed lần 1, 1009 returned_to_seller do customer_refused. Return seed `RET-2001` requested từ 1005/P01, `RET-2002` refund_pending từ một delivered item khác, `RET-2003` refunded từ một delivered item khác, `RET-2004` rejected từ 1005/P09. Để tránh mâu thuẫn quantity, thêm order delivered `DEMO-1010`/`DEMO-1011` làm nguồn cho RET-2002/2003. Tổng seed **11 order, 4 return**. Các `placedAt/deliveredAt` tạo tương đối với ngày seed cố định 2026-10-18 để rule 7 ngày chạy ổn; logic demo đọc “demo date” cố định tại `2026-10-18T10:00:00+07:00`, không phụ thuộc ngày người xem mở Vercel. Thanh demo hiển thị ngày mô phỏng. Khi user tạo order mới trong phiên, dùng thời gian demo hiện tại và mã tiếp theo, không trùng seed.
+Các đơn seed có mã `THM-1001`…`THM-1011`; order 1001 pending, 1002 confirmed, 1003 packing, 1004 shipping COD, 1005 delivered gần đây gồm P01 + P09 để trả một phần, 1006 delivered cũ >7 ngày, 1007 cancelled, 1008 delivery_failed lần 1, 1009 returned_to_seller do customer_refused. Return seed `RET-2001` requested từ 1005/P01, `RET-2002` refund_pending, `RET-2003` refunded, `RET-2004` rejected từ 1005/P09. Tổng seed **11 order, 4 return**. Logic mock dùng ngày cố định `2026-10-18T10:00:00+07:00`. Khi khách tạo đơn mới, mã dùng tiền tố `THM-` và không trùng seed.
 
 ## 13. Hướng dẫn giao việc cho agent code và nghiệm thu
 
@@ -531,7 +549,7 @@ Không cần đúng từng tên thư mục nếu agent giữ ranh giới trên. 
 
 | Gói | Người phụ trách | File/feature chính | Bàn giao tích hợp |
 |---|---|---|---|
-| Nền tảng | Một người làm trước, cả hai review | Vite/TS/router, layout, token, component chung, domain types, service interfaces, mock store/seed, demo bar | Commit/PR nền tảng được merge trước khi tách 2 nhánh feature. |
+| Nền tảng | Một người làm trước, cả hai review | Vite/TS/router, layout, token, component chung, domain types, service interfaces, local store/seed | Commit/PR nền tảng được merge trước khi tách 2 nhánh feature. |
 | Khám phá và mua hàng | Thành viên A | C01–C06: home, listing, product, cart, checkout, success | Dùng chung domain/interface, không tự tạo dữ liệu order riêng. |
 | Tài khoản và sau mua | Thành viên B | C07–C15: auth, profile, address, orders, returns, reviews | Dùng cùng order/return mock; không dựng admin để đẩy trạng thái. |
 | Tích hợp | Cả hai | Nối C03→C04→C05→C06→C12, C12→C14, consent/recommendation; responsive, accessibility, deploy | Chạy checklist §13.4, sửa lỗi xuyên màn trước báo cáo. |
@@ -545,7 +563,7 @@ Branch đề xuất `codex/foundation`, `codex/shop-flow`, `codex/customer-accou
 | FR01 Trang chủ | C01 | categories/products; banner tĩnh mock |
 | FR02 Danh mục | C02 | categories/products |
 | FR03 Tìm kiếm | C01/C02 | products.name/description |
-| FR04 Lọc | C02 | category, variant size/color/price, inventory |
+| FR04 Lọc | C02 | category, variant size/price, inventory, product materialGroup/suitableFor; bỏ filter màu theo thay đổi của nhóm |
 | FR05 Chi tiết | C03 | product/images/variants/reviews |
 | FR06 Size chart | C03; A05 sau báo cáo | size_charts/items |
 | FR07 Đăng ký/đăng nhập | C07/C08 | users mock |
@@ -579,7 +597,7 @@ Trong phase báo cáo: BM01 → C08–C10; BM02–03 → C03; BM04 → C04; BM05
 8. C15 không cho review trùng order item; C03 chỉ hiển thị review `published` seed.
 9. C09 tắt consent thì event cá nhân không ghi thêm, gợi ý về phổ biến; sản phẩm hidden/hết hàng không được đề xuất.
 10. Mỗi form có label, lỗi inline, disabled/loading/success; keyboard dùng được cho modal/drawer; toàn bộ 15 màn dùng được trên mobile.
-11. Reset demo phục hồi seed, refresh giữ mutation, Customer 1 không xem đơn/return/địa chỉ của Customer 2; thanh demo ghi rõ dữ liệu mô phỏng.
+11. Đăng xuất/đăng nhập chuyển khách; refresh giữ mutation, Customer 1 không xem đơn/return/địa chỉ của Customer 2. Giao diện mua sắm không hiện nhãn kỹ thuật. Cách khôi phục seed chỉ ghi trong README.
 12. README và phần trình bày nêu rõ FR13–FR18/FR20 và màn admin sẽ làm sau báo cáo; không diễn giải các trạng thái seed như tác vụ admin đã được implement.
 
 Phase UI được coi là hoàn thành khi các mục trên chạy được bằng thao tác thật, không chỉ là ảnh tĩnh hoặc nút chuyển route. Kiểm thử build/preview của React được thực hiện ở phase code; tài liệu hiện tại chỉ là thiết kế và chưa xác nhận FE compile hay deploy thành công.
@@ -598,10 +616,71 @@ Guard chỉ mô phỏng ở FE. Khi nối BE, quyền truy cập phải được
 
 ### 13.6 Thứ tự code để giảm phụ thuộc và tiêu chí bàn giao cho agent
 
-1. Khởi tạo FE Git/Vite/TS; dựng token, layout, router, 404/403, demo bar và các component chuẩn. Commit nền tảng.
+1. Khởi tạo FE Git/Vite/TS; dựng token, layout, router, 404 và các component chuẩn. Commit nền tảng.
 2. Tạo domain type, status map, validation, calculator tiền/tồn/return, seed cố định, mock repository và service. Kiểm tra bằng kịch bản tính tiền/transition quan trọng trước khi dựng trang để tránh UI chứa logic nghiệp vụ rời rạc.
 3. Dựng C01–C06 để có catalog/cart/checkout; dựng C07–C10 để có session/profile/address; sau đó C11–C12 cho đơn.
 4. Dựng C13–C15, gợi ý/consent; nối dữ liệu xuyên màn khách. Không dựng A01–A14 ở bước này.
 5. Chạy checklist §13.4, sửa responsive/accessibility và deep link, cập nhật README, deploy Vercel. Chỉ nối API sau báo cáo UI và khi BE contract được chốt.
 
 Agent triển khai phải giữ đủ **15 nhóm màn C01–C15**, mọi field/action trong §10.1, trạng thái khách ở §11 và seed §12. A01–A14 ở §10.2 cùng các service admin là backlog, không nằm trong PR phase báo cáo UI. Nếu phải thay đổi scope hoặc quy tắc do bất khả thi kỹ thuật, cập nhật file này trong cùng PR và chỉ rõ màn/flow bị ảnh hưởng; không tự thay yêu cầu bằng nút giả không có hành vi. Không cần hỏi lại về màu, route, field, vai trò khách, chính sách demo hay cấu trúc mock vì chúng đã được chốt tại đây.
+
+## 14. Hợp đồng FE → .NET API đề xuất
+
+Đây là **consumer contract do FE đề xuất**, chưa tuyên bố DBML hiện tại đã đủ triển khai. Prefix /api/v1; request/response JSON camelCase, ID string, tiền VND là integer, thời gian ISO 8601 UTC. Danh sách phân trang trả {items,page,pageSize,total}. Lỗi nghiệp vụ trả {code,message,fieldErrors?:Record<string,string[]>} với HTTP status tương ứng; FE hiển thị lỗi field và giữ giá trị form. API chỉ trả dữ liệu user đăng nhập, không nhận userId do client tự gửi để quyết định quyền.
+
+| Cụm màn | Endpoint/động từ | Request/response chính |
+|---|---|---|
+| C01–C03 | GET /categories, GET /products, GET /products/{productId}, GET /size-charts/{id}, GET /products/{productId}/reviews | Products nhận q,category,size,material,suitableFor,minPrice,maxPrice,inStock,sort,page,pageSize; `material` và `suitableFor` có thể lặp lại. Trả product + image + variant/available stock. |
+| C07–C09 | POST /auth/login, POST /auth/register, POST /auth/logout, GET /auth/session, GET/PATCH /me | Login body `{phone,password}`; register body `{fullName,phone,password}`; số điện thoại unique. Khi có BE, session dùng cookie HttpOnly cùng origin `/api`; FE không lưu password/token trong store. Mock hiện tại lưu credential cục bộ chỉ để trình bày. |
+| C10 | GET/POST /me/addresses, PATCH/DELETE /me/addresses/{id}, PUT /me/addresses/{id}/default | Address input gồm người nhận, phone, tỉnh/quận/phường, dòng địa chỉ, postalCode. |
+| C04–C06 | GET /cart, PUT /cart/items/{variantId}, DELETE /cart/items/{variantId}, POST /checkout/quote, POST /orders | Quote nhận variant/quantity đã chọn, địa chỉ, coupon; server tính lại giá/tồn/phí. POST /orders có header Idempotency-Key; trả orderCode và snapshot. |
+| C11–C12 | GET /me/orders, GET /me/orders/{orderCode}, POST /me/orders/{orderCode}/cancel | Cancel body {reason}; BE kiểm tra transition; order giữ address/item/discount snapshot và status events. |
+| C13–C14 | GET/POST /me/returns, GET /me/returns/{returnId} | Create body {orderCode,items:[{orderItemId,quantity}],reason,description,evidenceIds?}; server kiểm tra hạn/số lượng chưa trả và tính tiền hoàn. |
+| C15 | GET /me/reviews, GET /me/reviewable-items, POST /reviews | Create body {orderItemId,rating,comment}; BE chặn trùng orderItem. |
+| FR21–22 | GET /recommendations, POST /customer-events, PUT /me/recommendation-consent | Event chỉ ghi khi đã được phép; recommendation loại product/variant không khả dụng. |
+| Policy demo → BE | GET /storefront/policies | Trả returnWindowDays,maxDeliveryAttempts,shippingFee,freeShippingThreshold,currency; FE dùng để hiển thị, BE vẫn là nguồn quyết định khi thao tác. |
+
+### 14.1 Nguồn dữ liệu và khoảng trống DB
+
+| Nhóm | Trạng thái trong DBML hiện tại | Việc BE/MongoDB cần làm |
+|---|---|---|
+| Users, addresses, categories, sizes, colors, charts, products, images, variants, inventory, carts, orders, items, coupons, reviews | **Đã có logical table** | Chọn embed/reference, index và DTO; không chuyển nguyên bảng int FK thành Mongo document một cách máy móc. |
+| Return/refund | **Chưa có** | returnRequests gồm item/số lượng/lý do/timeline/kiểm hàng/tiền hoàn; refund transaction riêng để hoàn một phần. |
+| Giao thất bại/khách từ chối | **Chưa đủ** | Delivery attempt có reason/attempt/time/actor; order events cho giao lại, hoàn về, kiểm hàng; không coi “bom hàng” là một nhãn thay mọi trạng thái. |
+| Payment và kho | **Chưa đủ lịch sử** | Payment transaction và inventory movement/audit; đặt/hủy/hoàn phối hợp order, coupon usage, reservation trong transaction hoặc cơ chế nhất quán tương đương. |
+| Gợi ý/consent/policy | **Chưa có** | Customer events, consent và commerce policy/config trong MongoDB; quản lý thời hạn lưu event. |
+| Guest cart, ảnh theo màu, product slug | **Chưa có/không bắt buộc ngay** | Guest cart do FE localStorage và merge khi login; ảnh mapping màu là mở rộng; route product dùng ID nên không cần slug. |
+| Thông tin mặc, facet lọc và gợi ý size | **Thiếu trong DBML** | `products` cần thêm `materialGroup` mã kiểm soát, `suitableFor[]` mã mục đích sử dụng, `careInstructions`; `material` vẫn giữ mô tả chất liệu cụ thể. Mỗi `size_chart_item` cần `heightMinCm`, `heightMaxCm`, `weightMinKg`, `weightMaxKg` hoặc fit guide riêng gắn product/size. BE index `materialGroup` và `suitableFor` để lọc; đo size theo từng kiểu dáng trước khi bán thật. |
+
+Unique index tối thiểu: phone, SKU, orderCode, coupon code, category slug, tổ hợp (productId,sizeId,colorId), và một review mỗi orderItemId. Email có trong ERD nhưng chưa triển khai trong FE/contract auth này. Index tra cứu: product category/status, order (userId,placedAt), return (userId,requestedAt). BE không trả passwordHash hoặc Mongo _id raw vào view; mapper DTO đổi sang id string.
+
+### 14.2 Cấu hình demo và ranh giới tích hợp
+
+Trong chế độ dữ liệu nội bộ, `src/domain.ts` giữ `demoPolicy` để không rải chính sách ở component; `src/seed.ts` dùng clock 18/10/2026. Khi có BE, policy lấy từ `GET /storefront/policies`, ngày/stock/giá/khuyến mãi do server quyết định. `VITE_DATA_SOURCE=mock` và `VITE_API_BASE_URL=/api/v1` trong `.env.example` là cấu hình dự kiến; API mode chưa được nối vào màn hình. Chỉ có một giao diện mua sắm.
+
+### 14.3 Ma trận màn → dữ liệu → API
+
+| Màn | FR/BM | Logical DB hoặc bổ sung | API |
+|---|---|---|---|
+| C01–C03 | FR01–06, FR21; BM02–03 | categories/products/variants/images/inventory/size charts/reviews | catalog + recommendations |
+| C04–C06 | FR09–10, FR19; BM04–06, BM09 | carts/orders/items/coupons/addresses | cart + quote + orders |
+| C07–C10 | FR07–08; BM01 | users/addresses + consent | auth + me + addresses |
+| C11–C12 | FR11–12; BM05–06 | orders/items/status history + delivery attempts/refund | me/orders |
+| C13–C14 | Yêu cầu giảng viên | returnRequests/refunds mới | me/returns |
+| C15 | Review gắn FR05 | product_reviews | reviews |
+
+### 14.4 Rà soát màn FE ngày 19/10/2026
+
+Đối chiếu [PTYC](https://docs.google.com/document/d/1Em27nbGtUA5pnxycNpFuXqX-wOml-ljrIH8b34GadJ4/edit), §4/§10 của file này và `db.txt`: **15/15 nhóm màn khách có route và tương tác chính**. Nhóm admin A01–A14 không nằm trong phạm vi UI khách đã chốt. PTYC gốc có FR01–FR12, FR21–FR22 cho khách; yêu cầu trả hàng/giao thất bại được bổ sung sau PTYC. BM01 vẫn quy định email duy nhất, còn quyết định FE hiện là đăng nhập số điện thoại. FR04 cũ nêu lọc màu; theo yêu cầu nhóm ngày 19/10/2026, C02 thay bằng chất liệu/phù hợp cho vì tập màu biến thể quá lớn. Cần cập nhật PTYC và thiết kế MongoDB cho cả hai quyết định trước khi làm BE.
+
+| Màn | Kết quả rà soát UI | Dữ liệu/giới hạn cần xử lý tiếp |
+|---|---|---|
+| C01–C02 | Trang chủ, danh mục, tìm/lọc/sort/phân trang có route và thao tác; C02 lọc bằng chất liệu/phù hợp cho thay cho màu. | Nội dung chủ đạo và ảnh hiện là dữ liệu nội bộ; cần CMS/catalog API và facet có cấu trúc khi tích hợp. |
+| C03 | Chi tiết, màu/size/tồn, gallery, đánh giá, liên quan, bảng size riêng theo sản phẩm gồm số đo và chiều cao/cân nặng; bảng chất liệu/phù hợp/bảo quản. | Khoảng đo seed cần xác thực cho từng mẫu. Hai trường mô tả và bốn trường khoảng size chưa có ở DBML. |
+| C04–C06 | Giỏ, checkout, coupon, địa chỉ, chọn phương thức, tạo đơn và xác nhận có thao tác; checkout mở được chính sách đổi trả. | Thanh toán và vận chuyển chưa có nhà cung cấp thật; HTTP adapter chưa được nối vào màn. |
+| C07–C10 | Đăng nhập/đăng ký bằng số điện thoại, hồ sơ, consent, đăng xuất, CRUD địa chỉ và guard route. | Chưa có SMS khôi phục mật khẩu; mật khẩu ở localStorage chỉ phù hợp dữ liệu thử, BE phải hash và quản lý phiên. |
+| C11–C12 | Danh sách/chi tiết đơn, snapshot, timeline, hủy đơn, case giao thất bại/từ chối nhận. | Các sự kiện vận chuyển hiện là seed; BE cần bổ sung attempt và payment/refund ledger. |
+| C13–C14 | Danh sách, tạo trả một phần, chi tiết trạng thái/tiền hoàn, giới hạn hạn trả và số lượng. | File bằng chứng hiện chỉ lưu tên file, chưa upload; return/refund chưa có trong DBML. |
+| C15 | Danh sách item đủ điều kiện, gửi và xem đánh giá, ngăn đánh giá trùng. | Duyệt review phải do BE/admin xử lý. |
+
+Rà soát tĩnh và `npm run lint`/`npm run build` đã đạt sau thay đổi. Chưa xác nhận toàn bộ checklist §13.4 bằng thao tác trình duyệt hay Vercel; các mục đó vẫn cần chạy trước khi gọi UI hoàn tất. Giao diện chỉ có một chế độ mua sắm, không có toolbar hoặc route đổi chế độ.
