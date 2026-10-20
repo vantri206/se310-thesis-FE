@@ -29,6 +29,19 @@ npm run build
 
 Đăng xuất trong Hồ sơ rồi đăng nhập tài khoản khác để kiểm tra dữ liệu riêng của từng khách. Nếu cần khôi phục dữ liệu ban đầu, xóa localStorage key `themis-store:v4` bằng DevTools rồi tải lại trang.
 
+### Test nhanh trả hàng
+
+Tải lại trang để nhận các đơn mẫu mới (không cần xóa dữ liệu đang test). Vào **Tài khoản → Trả hàng → Tạo yêu cầu trả hàng**, tìm theo tên/SKU/mã đơn rồi bấm **Chọn trả**. Form tự chọn 1 sản phẩm; có thể chỉnh số lượng hoặc chọn thêm sản phẩm trong cùng đơn trước khi gửi.
+
+| Tài khoản | Đơn mẫu mới | Sản phẩm có thể trả khi chưa tạo yêu cầu |
+|---|---|---|
+| Minh Tiến | THM-1012 | P01-M-0 × 3, P05-M-0 × 1 |
+| Minh Tiến | THM-1013 | P03-M-0 × 1, P11-M-0 × 2 |
+| Minh Tiến | THM-1014 | P07-M-0 × 1, P14-M-0 × 1 |
+| Trần Bình | THM-1015 | P01-M-0 × 2, P12-M-0 × 1 |
+
+Danh sách chọn nhanh chỉ có đơn của khách đang đăng nhập, đã giao, còn hạn và còn số lượng được trả. Yêu cầu bị từ chối không giữ số lượng; yêu cầu đang xử lý/đã hoàn tiền được trừ khỏi số lượng còn lại. Tải lại không bổ sung lại số lượng đã gửi trả; muốn test lại từ đầu thì reset seed theo hướng dẫn trên.
+
 ## Luồng báo cáo
 
 1. Trang chủ → Danh sách sản phẩm → tìm/lọc/sắp xếp → chi tiết → xem chất liệu/cách bảo quản, chọn màu/size và xem gợi ý chiều cao, cân nặng trong bảng size của sản phẩm.

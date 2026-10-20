@@ -1,10 +1,24 @@
 :root {
+  --primary: #c7462c;
+  --primary-hover: #ac3923;
+  --on-primary: #ffffff;
+  --ink: #2d2522;
+  --muted: #766057;
+  --border: #ebd7cd;
+  --bg: #fffaf5;
+  --surface: #ffffff;
+  --accent-soft: #fce8de;
+  --accent: #f06445;
+  --footer-bg: #422a24;
+  --footer-text: #f1d8cf;
+  --success: #217a55;
+  --danger: #b43f3f;
   font-family:
     'Segoe UI',
     Arial,
     sans-serif;
-  color: #1b1d20;
-  background: #fff;
+  color: var(--ink);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -48,9 +62,9 @@ p {
   margin-top: 0;
 }
 :focus-visible {
-  outline: 2px solid #17324d;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 ::selection {
-  background: #dce9f4;
+  background: var(--accent-soft);
 }

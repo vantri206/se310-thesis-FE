@@ -18,6 +18,7 @@ import type { Order, PaymentMethod, Product } from './domain'
 import { dateTime, demoPolicy, materialOptions, money, orderLabels, paymentLabels, returnLabels, suitableForOptions } from './domain'
 import { categories, DEMO_NOW, products, returnDeadline, sizeCharts, variants } from './seed'
 import * as svc from './services'
+import { Modal } from './components/Modal'
 import './App.css'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Đã có lỗi. Vui lòng thử lại.')
@@ -187,9 +188,11 @@ function Home() {
         <div className="container hero-content">
           <p className="eyebrow">THEMIS / EVERYDAY EDITION</p>
           <h1>
-            Mặc đẹp
-            <br />
-            <em>theo cách của bạn.</em>
+            <span className="hero-line">Mặc đẹp</span>{' '}
+            <em>
+              <span className="hero-line">theo cách</span>{' '}
+              <span className="hero-line">của bạn.</span>
+            </em>
           </h1>
           <p>Những món đồ tinh gọn, dễ phối cho mọi chuyển động thường ngày.</p>
           <Link className="button primary hero-cta" to="/products">
@@ -264,11 +267,20 @@ function Home() {
   )
 }
 
+function useUrlDraft(value: string) {
+  const [draft, setDraft] = useState({ source: value, value })
+  if (draft.source !== value) setDraft({ source: value, value })
+  return [
+    draft.source === value ? draft.value : value,
+    (next: string) => setDraft({ source: value, value: next }),
+  ] as const
+}
+
 function Catalog() {
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState(params.get('q') || '')
-  const [min, setMin] = useState(params.get('minPrice') || '')
-  const [max, setMax] = useState(params.get('maxPrice') || '')
+  const [q, setQ] = useUrlDraft(params.get('q') || '')
+  const [min, setMin] = useUrlDraft(params.get('minPrice') || '')
+  const [max, setMax] = useUrlDraft(params.get('maxPrice') || '')
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
   const filters: ProductFilters = {
@@ -314,6 +326,7 @@ function Catalog() {
     next.delete('page')
     setParams(next)
     setError('')
+    setOpen(false)
     if (q) svc.recordEvent('search')
   }
   return (
@@ -342,6 +355,7 @@ function Catalog() {
                   setQ('')
                   setMin('')
                   setMax('')
+                  setError('')
                 }}
               >
                 Xóa lọc
@@ -678,50 +692,39 @@ function ProductDetail() {
         </div>
       </section>
       {chart && (
-        <div className="modal-backdrop" onClick={() => setChart(false)}>
-          <div
-            className="modal size-chart-modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button className="close" onClick={() => setChart(false)}>
-              <X />
-            </button>
-            <h2>{sizeCharts.find((c) => c.id === product.sizeChartId)?.name}</h2>
-            <p>Chọn theo chiều cao, cân nặng và số đo cơ thể. Nếu ở giữa hai size, hãy cân nhắc phom dáng bạn thích.</p>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Size</th>
-                    <th>Chiều cao</th>
-                    <th>Cân nặng</th>
-                    <th>Ngực</th>
-                    <th>Eo</th>
-                    <th>Hông</th>
-                    <th>Dài</th>
-                    <th>Ghi chú</th>
+        <Modal title={sizeCharts.find((c) => c.id === product.sizeChartId)?.name || 'Bảng kích thước'} onDismiss={() => setChart(false)} className="size-chart-modal">
+          <p>Chọn theo chiều cao, cân nặng và số đo cơ thể. Nếu ở giữa hai size, hãy cân nhắc phom dáng bạn thích.</p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Size</th>
+                  <th>Chiều cao</th>
+                  <th>Cân nặng</th>
+                  <th>Ngực</th>
+                  <th>Eo</th>
+                  <th>Hông</th>
+                  <th>Dài</th>
+                  <th>Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sizeCharts.find((c) => c.id === product.sizeChartId)?.items.map((item) => (
+                  <tr key={item.sizeLabel}>
+                    <td>{item.sizeLabel}</td>
+                    <td>{item.heightMinCm}–{item.heightMaxCm} cm</td>
+                    <td>{item.weightMinKg}–{item.weightMaxKg} kg</td>
+                    <td>{item.chestCm || '—'}</td>
+                    <td>{item.waistCm}</td>
+                    <td>{item.hipCm}</td>
+                    <td>{item.lengthCm}</td>
+                    <td>{item.notes}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {sizeCharts.find((c) => c.id === product.sizeChartId)?.items.map((item) => (
-                    <tr key={item.sizeLabel}>
-                      <td>{item.sizeLabel}</td>
-                      <td>{item.heightMinCm}–{item.heightMaxCm} cm</td>
-                      <td>{item.weightMinKg}–{item.weightMaxKg} kg</td>
-                      <td>{item.chestCm || '—'}</td>
-                      <td>{item.waistCm}</td>
-                      <td>{item.hipCm}</td>
-                      <td>{item.lengthCm}</td>
-                      <td>{item.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
@@ -1489,42 +1492,31 @@ function Addresses() {
         <Empty title="Chưa có địa chỉ" />
       )}
       {open && (
-        <div className="modal-backdrop" onClick={() => setOpen(false)}>
-          <div
-            className="modal address-modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
+        <Modal title={`${editing ? 'Sửa' : 'Thêm'} địa chỉ`} onDismiss={() => setOpen(false)} className="address-modal">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              try {
+                svc.saveAddress(form, editing || undefined)
+                setOpen(false)
+                setNotice('Đã lưu địa chỉ.')
+              } catch (error) {
+                setNotice(errorText(error))
+              }
+            }}
           >
-            <button className="close" onClick={() => setOpen(false)}>
-              <X />
-            </button>
-            <h2>{editing ? 'Sửa' : 'Thêm'} địa chỉ</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                try {
-                  svc.saveAddress(form, editing || undefined)
-                  setOpen(false)
-                  setNotice('Đã lưu địa chỉ.')
-                } catch (error) {
-                  setNotice(errorText(error))
-                }
-              }}
-            >
-              <AddressFields value={form} onChange={setForm} />
-              <label className="inline-check">
-                <input
-                  type="checkbox"
-                  checked={form.isDefault}
-                  onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-                />{' '}
-                Đặt làm mặc định
-              </label>
-              <button className="button primary">Lưu địa chỉ</button>
-            </form>
-          </div>
-        </div>
+            <AddressFields value={form} onChange={setForm} />
+            <label className="inline-check">
+              <input
+                type="checkbox"
+                checked={form.isDefault}
+                onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+              />{' '}
+              Đặt làm mặc định
+            </label>
+            <button className="button primary">Lưu địa chỉ</button>
+          </form>
+        </Modal>
       )}
     </AccountFrame>
   )
@@ -1788,49 +1780,38 @@ function OrderActions({ order }: { order: Order }) {
       )}
       <Notice text={notice} />
       {open && (
-        <div className="modal-backdrop" onClick={() => setOpen(false)}>
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button className="close" onClick={() => setOpen(false)}>
-              <X />
+        <Modal title={`Hủy ${order.orderCode}?`} onDismiss={() => setOpen(false)}>
+          <label>
+            Lý do hủy *
+            <textarea
+              minLength={10}
+              maxLength={300}
+              required
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <div className="button-row">
+            <button className="button outline" onClick={() => setOpen(false)}>
+              Quay lại
             </button>
-            <h2>Hủy {order.orderCode}?</h2>
-            <label>
-              Lý do hủy *
-              <textarea
-                minLength={10}
-                maxLength={300}
-                required
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <div className="button-row">
-              <button className="button outline" onClick={() => setOpen(false)}>
-                Quay lại
-              </button>
-              <button
-                className="button danger"
-                onClick={() => {
-                  try {
-                    svc.cancelOrder(order.orderCode, reason)
-                    setNotice('Đã hủy đơn.')
-                    setOpen(false)
-                  } catch (error) {
-                    setNotice(errorText(error))
-                    setOpen(false)
-                  }
-                }}
-              >
-                Xác nhận hủy
-              </button>
-            </div>
+            <button
+              className="button danger"
+              onClick={() => {
+                try {
+                  svc.cancelOrder(order.orderCode, reason)
+                  setNotice('Đã hủy đơn.')
+                  setOpen(false)
+                } catch (error) {
+                  setNotice(errorText(error))
+                  setOpen(false)
+                }
+              }}
+            >
+              Xác nhận hủy
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </section>
   )
@@ -1838,6 +1819,14 @@ function OrderActions({ order }: { order: Order }) {
 
 function Returns() {
   svc.useDemoState()
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [productQuery, setProductQuery] = useState('')
+  const eligibleOrders = svc.myReturnableOrders().map(({ order, items }) => ({
+    order,
+    items: items.filter(({ item }) =>
+      `${order.orderCode} ${item.productName} ${item.sku}`.toLocaleLowerCase('vi').includes(productQuery.trim().toLocaleLowerCase('vi')),
+    ),
+  })).filter(({ items }) => items.length > 0)
   const [status, setStatus] = useState('all')
   const [query, setQuery] = useState('')
   const list = svc
@@ -1852,6 +1841,52 @@ function Returns() {
     )
   return (
     <AccountFrame title="Yêu cầu trả hàng">
+      <div className="section-head return-create-heading">
+        <p className="muted">Theo dõi yêu cầu hoặc chọn sản phẩm đã nhận để trả hàng.</p>
+        <button className="button primary" onClick={() => { setProductQuery(''); setPickerOpen(true) }}>
+          Tạo yêu cầu trả hàng
+        </button>
+      </div>
+      {pickerOpen && (
+        <Modal title="Chọn sản phẩm muốn trả" onDismiss={() => setPickerOpen(false)} className="return-picker-modal">
+          <p className="muted">Chỉ hiển thị sản phẩm đã giao, còn hạn và còn số lượng được trả. Bạn có thể chọn thêm sản phẩm cùng đơn ở bước tiếp theo.</p>
+          <label className="return-picker-search">
+            Tìm sản phẩm hoặc mã đơn
+            <input value={productQuery} onChange={(event) => setProductQuery(event.target.value)} placeholder="Tên sản phẩm, SKU hoặc mã đơn" />
+          </label>
+          <div className="stack">
+            {eligibleOrders.length ? eligibleOrders.map(({ order, items }) => (
+              <section className="return-picker-order" key={order.id}>
+                <h3>{order.orderCode}</h3>
+                <p className="muted">Hạn trả: {dateTime(returnDeadline(order))}</p>
+                {items.map(({ item, availableQty }) => (
+                  <div className="return-picker-item" key={item.id}>
+                    <img src={item.imageUrl} alt={item.productName} />
+                    <div>
+                      <strong>{item.productName}</strong>
+                      <small>{item.sku} · {item.size} / {item.color}</small>
+                      <small>Có thể trả {availableQty} / {item.quantity} sản phẩm</small>
+                    </div>
+                    <Link
+                      className="button outline"
+                      aria-label={`Trả ${item.productName} · ${order.orderCode}`}
+                      to={`/account/returns/new?order=${encodeURIComponent(order.orderCode)}&item=${encodeURIComponent(item.id)}`}
+                    >
+                      Chọn trả
+                    </Link>
+                  </div>
+                ))}
+              </section>
+            )) : (
+              <Empty
+                title={productQuery.trim() ? 'Không tìm thấy sản phẩm phù hợp' : 'Chưa có sản phẩm đủ điều kiện trả hàng'}
+                to={productQuery.trim() ? undefined : '/account/orders'}
+                cta="Xem đơn hàng"
+              />
+            )}
+          </div>
+        </Modal>
+      )}
       <div className="toolbar">
         <div className="tabs">
           {[
@@ -1900,13 +1935,21 @@ function NewReturn() {
   svc.useDemoState()
   const order = svc.myOrder(orderCode)
   const navigate = useNavigate()
-  const [qtys, setQtys] = useState<Record<string, number>>({})
+  const [qtys, setQtys] = useState<Record<string, number>>(() => {
+    const selectedItem = params.get('item')
+    if (!order || Date.parse(returnDeadline(order) || '') < Date.parse(DEMO_NOW)) return {}
+    const eligible = svc.returnableItems(order).find(({ item, availableQty }) => item.id === selectedItem && availableQty > 0)
+    return eligible ? { [eligible.item.id]: 1 } : {}
+  })
   const [reason, setReason] = useState('Sai kích thước')
   const [description, setDescription] = useState('')
   const [evidenceNames, setEvidenceNames] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   if (!order || order.status !== 'delivered') return <NotFound />
   const choices = svc.returnableItems(order)
+  const existingReturns = svc.myReturns().filter(
+    (request) => request.orderId === order.id && request.status !== 'rejected',
+  )
   const estimate = choices.reduce(
     (n, x) => n + Math.round((x.item.lineTotal * (qtys[x.item.id] || 0)) / x.item.quantity),
     0,
@@ -1934,28 +1977,51 @@ function NewReturn() {
           </p>
           <p className="muted">Hạn yêu cầu trả hàng: {dateTime(returnDeadline(order))}</p>
           <h2>Chọn sản phẩm</h2>
-          {choices.map(({ item, availableQty }) => (
-            <div className="return-item-choice" key={item.id}>
-              <img src={item.imageUrl} alt={item.productName} />
-              <div>
-                <strong>{item.productName}</strong>
-                <small>
-                  {item.size} / {item.color} · Có thể trả {availableQty}
-                </small>
+          {choices.map(({ item, availableQty }) => {
+            const relatedReturns = existingReturns.filter((request) =>
+              request.items.some((returnedItem) => returnedItem.orderItemId === item.id),
+            )
+            const unavailable = availableQty <= 0
+            const reasonId = `return-reason-${item.id}`
+            return (
+              <div className="return-item-choice" key={item.id}>
+                <img src={item.imageUrl} alt={item.productName} />
+                <div>
+                  <strong>{item.productName}</strong>
+                  <small>
+                    {item.size} / {item.color} · Có thể trả {availableQty}
+                  </small>
+                  {unavailable && relatedReturns.length > 0 && (
+                    <div className="return-eligibility" id={reasonId}>
+                      <p>
+                        {relatedReturns.some((request) => request.status !== 'refunded')
+                          ? 'Sản phẩm đã có yêu cầu trả hàng đang xử lý.'
+                          : 'Sản phẩm đã được hoàn tiền, không còn số lượng có thể trả thêm.'}
+                      </p>
+                      {relatedReturns.map((request) => (
+                        <Link key={request.id} to={`/account/returns/${request.id}`}>
+                          Xem {request.returnCode} · {returnLabels[request.status]}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <select
+                  aria-label={`Số lượng trả ${item.productName}`}
+                  aria-describedby={unavailable && relatedReturns.length > 0 ? reasonId : undefined}
+                  disabled={unavailable}
+                  value={qtys[item.id] || 0}
+                  onChange={(e) => setQtys({ ...qtys, [item.id]: Number(e.target.value) })}
+                >
+                  {Array.from({ length: availableQty + 1 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <select
-                aria-label={`Số lượng trả ${item.productName}`}
-                value={qtys[item.id] || 0}
-                onChange={(e) => setQtys({ ...qtys, [item.id]: Number(e.target.value) })}
-              >
-                {Array.from({ length: availableQty + 1 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
+            )
+          })}
         </section>
         <section className="panel">
           <label>
@@ -2145,54 +2211,43 @@ function Reviews() {
         <Empty title="Chưa có đánh giá" />
       )}
       {target && (
-        <div className="modal-backdrop" onClick={() => setTarget(null)}>
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
+        <Modal title="Viết đánh giá" onDismiss={() => setTarget(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              try {
+                svc.submitReview(target, rating, comment)
+                setTarget(null)
+                setTab('sent')
+                setNotice('Đã gửi đánh giá, đang chờ duyệt.')
+              } catch (error) {
+                setNotice(errorText(error))
+              }
+            }}
           >
-            <button className="close" onClick={() => setTarget(null)}>
-              <X />
-            </button>
-            <h2>Viết đánh giá</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                try {
-                  svc.submitReview(target, rating, comment)
-                  setTarget(null)
-                  setTab('sent')
-                  setNotice('Đã gửi đánh giá, đang chờ duyệt.')
-                } catch (error) {
-                  setNotice(errorText(error))
-                }
-              }}
-            >
-              <label>
-                Số sao *
-                <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      {n} sao
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Nhận xét *
-                <textarea
-                  required
-                  minLength={10}
-                  maxLength={500}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                />
-              </label>
-              <button className="button primary">Gửi đánh giá</button>
-            </form>
-          </div>
-        </div>
+            <label>
+              Số sao *
+              <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option key={n} value={n}>
+                    {n} sao
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nhận xét *
+              <textarea
+                required
+                minLength={10}
+                maxLength={500}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+              />
+            </label>
+            <button className="button primary">Gửi đánh giá</button>
+          </form>
+        </Modal>
       )}
       <Notice text={notice} />
     </AccountFrame>

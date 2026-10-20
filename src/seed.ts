@@ -190,10 +190,12 @@ function sampleOrder(
   daysBefore: number,
   productIds: string[],
   userId = 'customer1',
+  quantities: Record<string, number> = {},
 ): Order {
   const items = productIds.map((productId, index) => {
     const product = products.find((p) => p.id === productId)!
     const variant = variants.find((v) => v.productId === productId && v.size === 'M')!
+    const quantity = quantities[productId] ?? 1
     return {
       id: `OI-${number}-${index + 1}`,
       productId,
@@ -203,10 +205,10 @@ function sampleOrder(
       sku: variant.sku,
       size: variant.size,
       color: variant.color,
-      quantity: 1,
+      quantity,
       unitPrice: variant.price,
       discountAmount: 0,
-      lineTotal: variant.price,
+      lineTotal: variant.price * quantity,
     }
   })
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0)
@@ -283,6 +285,13 @@ function sampleOrder(
   }
 }
 
+export const additionalReturnOrders: Order[] = [
+  sampleOrder(1012, 'delivered', 3, ['P01', 'P05'], 'customer1', { P01: 3 }),
+  sampleOrder(1013, 'delivered', 4, ['P03', 'P11'], 'customer1', { P11: 2 }),
+  sampleOrder(1014, 'delivered', 5, ['P07', 'P14']),
+  sampleOrder(1015, 'delivered', 3, ['P01', 'P12'], 'customer2', { P01: 2 }),
+]
+
 const sampleOrders: Order[] = [
   sampleOrder(1001, 'pending', 1, ['P02']),
   sampleOrder(1002, 'confirmed', 2, ['P03']),
@@ -295,6 +304,7 @@ const sampleOrders: Order[] = [
   sampleOrder(1009, 'returned_to_seller', 9, ['P11']),
   sampleOrder(1010, 'delivered', 6, ['P12']),
   sampleOrder(1011, 'delivered', 7, ['P14'], 'customer2'),
+  ...additionalReturnOrders,
 ]
 
 function sampleReturn(

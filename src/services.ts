@@ -16,7 +16,7 @@ import type {
   Variant,
 } from './domain'
 import { available, shippingFeeFor } from './domain'
-import { createSeed, DEMO_NOW, products, returnDeadline, variants } from './seed'
+import { additionalReturnOrders, createSeed, DEMO_NOW, products, returnDeadline, variants } from './seed'
 
 export class ServiceError extends Error {
   code: string
@@ -36,8 +36,15 @@ function readState(): DemoState {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const value = JSON.parse(raw) as DemoState
-      if (Array.isArray(value.orders) && Array.isArray(value.users) && Array.isArray(value.returns))
+      if (Array.isArray(value.orders) && Array.isArray(value.users) && Array.isArray(value.returns)) {
+        // Add new fixtures once without resetting the customer's existing demo work.
+        const missing = additionalReturnOrders.filter((order) => !value.orders.some((o) => o.id === order.id))
+        if (missing.length) {
+          value.orders.push(...structuredClone(missing))
+          try { localStorage.setItem(KEY, JSON.stringify(value)) } catch { /* Keep the hydrated data in memory. */ }
+        }
         return value
+      }
     }
   } catch {
     /* Invalid demo data is replaced with the seed. */
@@ -491,6 +498,12 @@ export function returnableItems(order: Order) {
         .filter((i) => i.orderItemId === item.id)
         .reduce((sum, i) => sum + i.quantity, 0),
   }))
+}
+export function myReturnableOrders() {
+  return myOrders()
+    .filter((order) => order.status === 'delivered' && Date.parse(returnDeadline(order) || '') >= DEMO_TIME)
+    .map((order) => ({ order, items: returnableItems(order).filter(({ availableQty }) => availableQty > 0) }))
+    .filter(({ items }) => items.length > 0)
 }
 export function createReturn(
   orderCode: string,
