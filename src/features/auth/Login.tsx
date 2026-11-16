@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { dataSource, httpApi } from '../../api'
 import * as svc from '../../services'
 import { Notice } from '../../components/feedback'
 import { errorText } from '../../lib/errorText'
@@ -10,22 +11,30 @@ export function Login() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
+  const api = dataSource === 'api'
   return (
     <div className="container page auth-page">
       <div className="auth-card">
         <p className="eyebrow">CHÀO MỪNG TRỞ LẠI</p>
         <h1>Đăng nhập</h1>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
+            if (pending) return
+            setPending(true)
+            setNotice('')
             try {
-              svc.login(phone, password)
+              if (api) await httpApi.login(phone, password)
+              else svc.login(phone, password)
               const target = params.get('returnTo')
               navigate(
                 target?.startsWith('/') && !target.startsWith('//') ? target : '/account/profile',
               )
             } catch (error) {
               setNotice(errorText(error))
+            } finally {
+              setPending(false)
             }
           }}
         >
@@ -35,8 +44,8 @@ export function Login() {
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
-              pattern="0[0-9]{9}"
-              maxLength={10}
+              pattern={api ? undefined : '0[0-9]{9}'}
+              maxLength={api ? undefined : 10}
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -53,7 +62,8 @@ export function Login() {
             />
           </label>
           <Notice text={notice} />
-          <button className="button primary full">Đăng nhập</button>
+          {pending && <p role="status">Đang gửi…</p>}
+          <button className="button primary full" disabled={pending}>Đăng nhập</button>
         </form>
         <p className="auth-foot">
           Chưa có tài khoản? <Link to="/register">Đăng ký</Link>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { dataSource, httpApi } from '../../api'
 import * as svc from '../../services'
 import { Notice } from '../../components/feedback'
 import { errorText } from '../../lib/errorText'
@@ -14,31 +15,40 @@ export function Register() {
   })
   const [agree, setAgree] = useState(false)
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
+  const api = dataSource === 'api'
   return (
     <div className="container page auth-page">
       <div className="auth-card">
         <p className="eyebrow">TẠO TÀI KHOẢN</p>
         <h1>Đăng ký</h1>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
-            if (form.password.length < 6 || form.password !== form.confirmPassword) {
-              setNotice('Mật khẩu cần ít nhất 6 ký tự và phải khớp.')
+            if ((!api && form.password.length < 6) || form.password !== form.confirmPassword) {
+              setNotice(api ? 'Mật khẩu xác nhận phải khớp.' : 'Mật khẩu cần ít nhất 6 ký tự và phải khớp.')
               return
             }
             if (!agree) {
               setNotice('Vui lòng đồng ý điều khoản mua hàng.')
               return
             }
+            if (pending) return
+            setPending(true)
+            setNotice('')
             try {
-              svc.register({
+              const input = {
                 fullName: form.fullName.trim(),
                 phone: form.phone.trim(),
                 password: form.password,
-              })
+              }
+              if (api) await httpApi.register(input)
+              else svc.register(input)
               navigate('/account/profile')
             } catch (error) {
               setNotice(errorText(error))
+            } finally {
+              setPending(false)
             }
           }}
         >
@@ -46,7 +56,7 @@ export function Register() {
             Họ và tên *
             <input
               required
-              minLength={2}
+              minLength={api ? undefined : 2}
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
             />
@@ -58,8 +68,8 @@ export function Register() {
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
-              pattern="0[0-9]{9}"
-              maxLength={10}
+              pattern={api ? undefined : '0[0-9]{9}'}
+              maxLength={api ? undefined : 10}
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
@@ -69,7 +79,7 @@ export function Register() {
             <input
               required
               type="password"
-              minLength={6}
+              minLength={api ? undefined : 6}
               autoComplete="new-password"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -89,7 +99,8 @@ export function Register() {
             Tôi đồng ý với điều khoản mua hàng.
           </label>
           <Notice text={notice} />
-          <button className="button primary full">Tạo tài khoản</button>
+          {pending && <p role="status">Đang gửi…</p>}
+          <button className="button primary full" disabled={pending}>Tạo tài khoản</button>
         </form>
         <p className="auth-foot">
           Đã có tài khoản? <Link to="/login">Đăng nhập</Link>

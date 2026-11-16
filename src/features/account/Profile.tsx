@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { dateTime } from '../../domain'
+import { dataSource, httpApi } from '../../api'
+import { useApiSession } from '../../useApiSession'
 import * as svc from '../../services'
 import { Notice } from '../../components/feedback'
 import { AccountFrame } from '../../layouts/AccountFrame'
@@ -9,26 +11,35 @@ import { errorText } from '../../lib/errorText'
 export function Profile() {
   svc.useDemoState()
   const navigate = useNavigate()
-  const user = svc.currentUser()!
+  const apiSession = useApiSession()
+  const api = dataSource === 'api'
+  const user = (api ? apiSession.user : svc.currentUser())!
   const [name, setName] = useState(user.fullName)
   const [phone, setPhone] = useState(user.phone)
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
   return (
     <AccountFrame title="Hồ sơ cá nhân">
       <section className="panel">
         <h2>Thông tin cá nhân</h2>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault()
-            if (!/^0\d{9}$/.test(phone)) {
+            if (!api && !/^0\d{9}$/.test(phone)) {
               setNotice('Số điện thoại phải có 10 số.')
               return
             }
+            if (pending) return
+            setPending(true)
+            setNotice('')
             try {
-              svc.updateProfile({ fullName: name.trim(), phone })
+              if (api) await httpApi.updateProfile(name.trim())
+              else svc.updateProfile({ fullName: name.trim(), phone })
               setNotice('Đã lưu thông tin.')
             } catch (error) {
               setNotice(errorText(error))
+            } finally {
+              setPending(false)
             }
           }}
         >
@@ -37,14 +48,14 @@ export function Profile() {
               Họ và tên *
               <input
                 required
-                minLength={2}
+                minLength={api ? undefined : 2}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
             <label>
               Số điện thoại *
-              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <input required type="tel" readOnly={api} value={phone} onChange={(e) => setPhone(e.target.value)} />
             </label>
             <label>
               Ngày tham gia
@@ -54,25 +65,31 @@ export function Profile() {
           <Notice text={notice} />
           <button
             className="button primary"
-            disabled={name === user.fullName && phone === user.phone}
+            disabled={pending || (name.trim() === user.fullName && phone === user.phone)}
           >
-            Lưu thay đổi
+            {pending ? 'Đang lưu…' : 'Lưu thay đổi'}
           </button>
         </form>
       </section>
-      <section className="panel">
-        <h2>Gợi ý sản phẩm</h2>
-        <p>Cho phép sử dụng hoạt động mua sắm để cá nhân hóa gợi ý sản phẩm.</p>
-        <label className="inline-check">
-          <input
-            type="checkbox"
-            checked={user.consentRecommendations}
-            onChange={(e) => svc.setConsent(e.target.checked)}
-          />{' '}
-          Cho phép dùng hoạt động mua sắm để gợi ý
-        </label>
-      </section>
-      <button className="button outline" onClick={() => { svc.logout(); navigate('/') }}>
+      {!api && (
+        <section className="panel">
+          <h2>Gợi ý sản phẩm</h2>
+          <p>Cho phép sử dụng hoạt động mua sắm để cá nhân hóa gợi ý sản phẩm.</p>
+          <label className="inline-check">
+            <input
+              type="checkbox"
+              checked={user.consentRecommendations}
+              onChange={(e) => svc.setConsent(e.target.checked)}
+            />{' '}
+            Cho phép dùng hoạt động mua sắm để gợi ý
+          </label>
+        </section>
+      )}
+      <button className="button outline" onClick={() => {
+        if (api) httpApi.logout()
+        else svc.logout()
+        navigate('/')
+      }}>
         Đăng xuất
       </button>
     </AccountFrame>

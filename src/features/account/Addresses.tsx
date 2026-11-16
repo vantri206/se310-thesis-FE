@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { dataSource, httpApi } from '../../api'
+import type { Address } from '../../domain'
 import type { AddressInput } from '../../services'
 import * as svc from '../../services'
 import { Modal } from '../../components/Modal'
@@ -10,14 +12,39 @@ import { blankAddress } from './addressDefaults'
 
 export function Addresses() {
   svc.useDemoState()
-  const list = svc.myAddresses()
+  const api = dataSource === 'api'
+  const [addresses, setAddresses] = useState<Address[]>([])
+  const [loading, setLoading] = useState(api)
+  const [loadError, setLoadError] = useState('')
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (!api) return
+    const controller = new AbortController()
+    httpApi.addresses(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setAddresses(result)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setLoadError(errorText(error))
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [api, revision])
+  const reload = () => {
+    setLoading(true)
+    setLoadError('')
+    setRevision((value) => value + 1)
+  }
+  const list = api ? addresses : svc.myAddresses()
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState<AddressInput>(blankAddress)
   const [open, setOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
+  const [formError, setFormError] = useState('')
   const edit = (a?: AddressInput & { id?: string }) => {
     setEditing(a?.id || null)
     setForm(a || blankAddress)
+    setFormError('')
     setOpen(true)
   }
   return (
@@ -29,7 +56,12 @@ export function Addresses() {
         </button>
       </div>
       <Notice text={notice} />
-      {list.length ? (
+      {loading ? <p role="status">Đang tải địa chỉ…</p> : loadError ? (
+        <>
+          <Notice text={loadError} />
+          <button className="button outline" onClick={reload}>Thử lại</button>
+        </>
+      ) : list.length ? (
         <div className="stack">
           {list.map((a) => (
             <div className="panel address-card" key={a.id}>
@@ -41,48 +73,59 @@ export function Addresses() {
                   {a.addressLine}, {a.ward}, {a.district}, {a.province}
                 </p>
               </div>
-              <div className="button-row">
-                <button className="text-link" onClick={() => edit(a)}>
-                  Sửa
-                </button>
-                {!a.isDefault && (
-                  <button
-                    className="text-link"
-                    onClick={() => svc.saveAddress({ ...a, isDefault: true }, a.id)}
-                  >
-                    Đặt mặc định
+              {!api && (
+                <div className="button-row">
+                  <button className="text-link" onClick={() => edit(a)}>
+                    Sửa
                   </button>
-                )}
-                <button
-                  className="text-link danger-text"
-                  onClick={() => {
-                    if (confirm('Xóa địa chỉ?')) svc.deleteAddress(a.id)
-                  }}
-                >
-                  Xóa
-                </button>
-              </div>
+                  {!a.isDefault && (
+                    <button
+                      className="text-link"
+                      onClick={() => svc.saveAddress({ ...a, isDefault: true }, a.id)}
+                    >
+                      Đặt mặc định
+                    </button>
+                  )}
+                  <button
+                    className="text-link danger-text"
+                    onClick={() => {
+                      if (confirm('Xóa địa chỉ?')) svc.deleteAddress(a.id)
+                    }}
+                  >
+                    Xóa
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
       ) : (
         <Empty title="Chưa có địa chỉ" />
       )}
+      {api && <p>Sửa, xóa và đổi địa chỉ mặc định hiện chưa được hỗ trợ.</p>}
       {open && (
-        <Modal title={`${editing ? 'Sửa' : 'Thêm'} địa chỉ`} onDismiss={() => setOpen(false)} className="address-modal">
+        <Modal title={`${editing ? 'Sửa' : 'Thêm'} địa chỉ`} onDismiss={() => { if (!pending) setOpen(false) }} className="address-modal">
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
+              if (pending) return
+              setPending(true)
+              setFormError('')
               try {
-                svc.saveAddress(form, editing || undefined)
+                if (api) {
+                  await httpApi.createAddress(form)
+                  reload()
+                } else svc.saveAddress(form, editing || undefined)
                 setOpen(false)
                 setNotice('Đã lưu địa chỉ.')
               } catch (error) {
-                setNotice(errorText(error))
+                setFormError(errorText(error))
+              } finally {
+                setPending(false)
               }
             }}
           >
-            <AddressFields value={form} onChange={setForm} />
+            <AddressFields api={api} value={form} onChange={setForm} />
             <label className="inline-check">
               <input
                 type="checkbox"
@@ -91,7 +134,8 @@ export function Addresses() {
               />{' '}
               Đặt làm mặc định
             </label>
-            <button className="button primary">Lưu địa chỉ</button>
+            <Notice text={formError} />
+            <button className="button primary" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu địa chỉ'}</button>
           </form>
         </Modal>
       )}

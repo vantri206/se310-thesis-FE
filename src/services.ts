@@ -585,29 +585,3 @@ export function submitReview(orderItemId: string, rating: number, comment: strin
   })
   return created
 }
-// The API adapter is intentionally isolated from mock state. The .NET backend implements these routes.
-export class HttpClient {
-  private baseUrl: string
-  constructor(baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1') {
-    this.baseUrl = baseUrl
-  }
-  async request<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      ...options,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...options.headers },
-    })
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}))
-      const field = error.field || Object.keys(error.fieldErrors || {})[0]
-      throw new ServiceError(
-        error.code || `HTTP_${response.status}`,
-        error.message || 'Không thể kết nối máy chủ.',
-        field,
-      )
-    }
-    return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
-  }
-}
-export const http = new HttpClient()
-export const dataSource = import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'mock'

@@ -1,10 +1,14 @@
 import { NavLink, Navigate } from 'react-router-dom'
+import { dataSource } from '../api'
+import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
 import { Breadcrumb } from '../components/Breadcrumb'
 
 export function AccountFrame({ title, children }: { title: string; children: React.ReactNode }) {
   svc.useDemoState()
-  if (!svc.currentUser()) return <Navigate to="/login" replace />
+  const apiSession = useApiSession()
+  const api = dataSource === 'api'
+  if (!(api ? apiSession.user : svc.currentUser())) return <Navigate to="/login" replace />
   return (
     <div className="container page">
       <Breadcrumb title={title} />

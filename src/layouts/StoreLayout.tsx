@@ -3,16 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { demoPolicy, money } from '../domain'
 import { categories } from '../seed'
+import { dataSource } from '../api'
+import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   svc.useDemoState()
+  const apiSession = useApiSession()
+  const api = dataSource === 'api'
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState('')
   const [mobileSearch, setMobileSearch] = useState(false)
-  const user = svc.currentUser()
-  const cartCount = svc.getCart().items.reduce((n, x) => n + x.quantity, 0)
+  const user = api ? apiSession.user : svc.currentUser()
+  const cartCount = api ? 0 : svc.getCart().items.reduce((n, x) => n + x.quantity, 0)
   return (
     <>
       <div className="announcement-bar">
@@ -64,7 +68,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <nav className={menu ? 'nav open' : 'nav'} aria-label="Danh mục sản phẩm">
           <Link to="/products" onClick={() => setMenu(false)}>TẤT CẢ</Link>
           {categories.map((c) => (
-            <Link key={c.id} to={`/products?category=${c.id}`} onClick={() => setMenu(false)}>
+            <Link key={c.id} to={`/products?category=${api ? c.id.slice(3) : c.id}`} onClick={() => setMenu(false)}>
               {c.name.toLocaleUpperCase('vi')}
             </Link>
           ))}
