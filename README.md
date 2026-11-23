@@ -54,49 +54,98 @@ Ngày seed cố định 18/10/2026 để hạn trả và coupon ổn định khi
 
 ## Chạy với API .NET và MongoDB
 
-1. Trong repo backend, giữ nguyên `.env` hiện có. Nếu chưa có, sao chép `.env.example` và đặt thông tin local cho MongoDB, Mongo Express và `JWT_SIGNING_KEY` (ít nhất 32 byte UTF-8). Giữ `API_PORT=8080` để dùng proxy Vite mặc định.
+BE main đã nhận các endpoint từ nhánh vantri/feat-voucher-admin-dashboard tại commit a47e35d. Bộ container demo se310-integration được build từ repo BE main. FE dùng cùng các endpoint voucher, thông báo, địa giới và quản trị nghiệp vụ đã tích hợp.
 
-   ```powershell
-   Copy-Item .env.example .env   # Chỉ chạy khi chưa có .env
-   docker compose up --build -d
-   docker compose ps
-   ```
+### Môi trường local đã chuẩn bị
 
-   Giữ volume MongoDB khi dừng bằng `docker compose down`. Nếu volume đã tồn tại nhưng thiếu dữ liệu catalog, xem hướng dẫn seed của repo backend.
+- FE tại http://127.0.0.1:5173.
+- API tích hợp tại http://localhost:8082.
+- MongoDB tích hợp tại localhost:27018, Mongo Express tại http://localhost:8083.
+- Mailpit xem email tại http://localhost:8025, email local được gửi vào đây.
+- Docker Compose project **se310-integration**, dùng volume riêng với project BE main.
+- Source BE chạy demo tại C:/Users/vmt22/source/repos/se310-thesis-BE (main).
+- Program.cs trong BE main đã bổ sung GET /api/auth/me để kiểm tra lại phiên customer/admin, gồm email.
 
-2. Trong repo frontend, tạo `.env.local` từ `.env.example` nếu chưa có. Chọn nguồn dữ liệu và khởi động lại Vite sau khi đổi cấu hình.
+Khởi động lại bộ container tích hợp đã chuẩn bị bằng PowerShell:
 
-   ```dotenv
-   VITE_DATA_SOURCE=api
-   VITE_API_BASE_URL=/api
-   ```
+```powershell
+cd C:/Users/vmt22/source/repos/se310-thesis-BE
+$env:API_PORT='8082'
+$env:MONGO_PORT='27018'
+$env:MONGO_EXPRESS_PORT='8083'
+docker compose --env-file C:/Users/vmt22/source/repos/se310-thesis-BE/.env -p se310-integration up --build -d
+docker compose --env-file C:/Users/vmt22/source/repos/se310-thesis-BE/.env -p se310-integration ps
+```
 
-   ```powershell
-   npm install
-   npm run dev
-   ```
+FE có .env.local (được Git bỏ qua):
 
-   Đổi `VITE_DATA_SOURCE=mock` để chạy demo mà không cần backend. Dữ liệu demo lưu trong trình duyệt và dùng tài khoản mẫu ở trên. Trong chế độ API, đăng ký tài khoản thử nghiệm riêng và dùng mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8.
+```dotenv
+VITE_DATA_SOURCE=api
+VITE_API_BASE_URL=/api
+VITE_API_PROXY_TARGET=http://localhost:8082
+```
 
-3. Vite chuyển tiếp `/api/*` đến `http://localhost:8080` và giữ nguyên path. Khi deploy, ưu tiên reverse proxy cùng origin cho `/api/*`. Nếu gọi khác origin, đặt `VITE_API_BASE_URL=https://api.example.com/api` ở lúc build và cấu hình CORS phía API/gateway chỉ cho origin FE thật, các method GET/POST/PATCH và header Authorization/Content-Type. Cấu hình BE hiện tại dùng mô hình cùng origin qua proxy.
+```powershell
+cd C:/Users/vmt22/source/repos/se310-thesis-FE
+npm install
+npm run dev
+```
 
-### Hành vi trong chế độ API
+Nếu team chạy nhánh BE mới tại cổng 8080, đổi VITE_API_PROXY_TARGET thành http://localhost:8080 rồi khởi động lại Vite. VITE_API_BASE_URL chứa tiền tố /api một lần. Khi dùng API khác origin ở production, đặt VITE_API_BASE_URL ở lúc build và cấu hình CORS theo origin FE thực tế.
 
-- Đăng ký và đăng nhập bằng số điện thoại. JWT lưu trong `sessionStorage` để giữ phiên khi tải lại tab. Khi mở lại trang, FE kiểm tra phiên qua hồ sơ. HTTP 401 từ route bảo vệ và thời điểm hết hạn của token kết thúc phiên. HTTP 403 báo thiếu quyền và giữ token. Đăng xuất xóa phiên ở FE.
-- Hồ sơ hỗ trợ đổi họ tên. Số điện thoại chỉ đọc. Địa chỉ hỗ trợ xem và thêm, có cờ mặc định. Backend hiện lưu cờ trên từng bản ghi và có thể trả nhiều địa chỉ mặc định. DTO địa chỉ chưa có mã bưu chính.
-- Trang chủ dẫn tới tìm kiếm trong chế độ API. Nhập từ khóa như **áo thun** và chọn danh mục nếu cần. Ô trống hiển thị hướng dẫn nhập tên. FE dùng bộ ID danh mục của seed backend (1–4) để gửi `categoryId`. Kết quả, giá và tồn kho lấy từ phản hồi API. Backend trả tối đa 50 sản phẩm mỗi lượt tìm.
-- Các màn hình chi tiết sản phẩm, giỏ, checkout, đơn hàng, trả hàng và đánh giá hiển thị thông báo khi thiếu API. Chính sách trả hàng là trang tĩnh. Chế độ mock vẫn cung cấp các luồng demo tương ứng.
+Đổi VITE_DATA_SOURCE=mock để dùng dữ liệu demo trong trình duyệt. Phiên API có phạm vi theo cấu hình backend, cần đăng nhập lại sau khi đổi môi trường.
 
-### API còn thiếu cho storefront
+Tài khoản demo chỉ dành cho MongoDB tích hợp mới được seed từ nhánh BE:
 
-| Tính năng hiện có ở FE | Endpoint đề xuất |
-|---|---|
-| Danh mục, duyệt catalog, bộ lọc và phân trang | `GET /api/categories`, `GET /api/products` |
-| Chi tiết sản phẩm và bảng size | `GET /api/products/{id}`, `GET /api/size-charts/{id}` |
-| Đổi số điện thoại, thêm mã bưu chính, quản lý địa chỉ | Luồng xác minh đổi số, bổ sung `postalCode` vào DTO, `PATCH/DELETE /api/customers/me/addresses/{id}`, `PUT /api/customers/me/addresses/{id}/default` |
-| Giỏ hàng lưu trong trình duyệt ở chế độ mock | `GET /api/cart`, `PUT/DELETE /api/cart/items/{variantId}` |
-| Checkout, phí vận chuyển, coupon, thanh toán, tạo đơn | `POST /api/checkout/quote`, `POST /api/orders` |
-| Lịch sử, chi tiết, trạng thái giao và hủy đơn | `GET /api/customers/me/orders`, `GET /api/customers/me/orders/{code}`, `POST /api/customers/me/orders/{code}/cancel` |
-| Đánh giá sản phẩm và điều kiện gửi đánh giá | `GET /api/products/{id}/reviews`, `GET /api/customers/me/reviews`, `GET /api/customers/me/reviewable-items`, `POST /api/reviews` |
-| Đổi trả, chứng cứ và hoàn tiền | `GET/POST /api/customers/me/returns`, `GET /api/customers/me/returns/{id}`, `POST /api/return-evidence` |
-| Gợi ý và quản lý đồng ý cá nhân hóa | `GET /api/recommendations`, `POST /api/customer-events`, `PUT /api/customers/me/recommendation-consent` |
+| Vai trò | Số điện thoại | Mật khẩu |
+|---|---|---|
+| Admin | 0900000001 | Demo@12345 |
+| Khách | 0900000011 đến 0900000017 | Demo@12345 |
+| Khách bị khóa | 0900000018 | Đăng nhập bị từ chối |
+
+Không chạy lại 04-seed-demo-data.js trên dữ liệu đang sử dụng để tùy chỉnh tồn kho. Script này đặt lại dữ liệu demo và tồn kho. Bộ container tích hợp hiện có dữ liệu kiểm thử đã tạo trong quá trình xác minh.
+
+### Các màn hình đã nối và xác minh
+
+| Màn hình / thao tác | Endpoint chính | Mức xác minh |
+|---|---|---|
+| Đăng ký/đăng nhập, email | POST /api/auth/register, /api/auth/login | Đăng nhập admin/customer và chuẩn hóa SĐT qua UI/API. Form đăng ký bổ sung email tùy chọn. |
+| Phiên và hồ sơ tên/email | GET /api/auth/me; GET/PATCH /api/customers/me | API và adapter FE qua Vite proxy. |
+| Địa chỉ và 3 dropdown | /api/locations/provinces, /provinces/{code}/districts, /districts/{code}/wards; /api/customers/me/addresses | UI chọn tỉnh/quận/phường và thêm thành công. GET/POST/PUT/DELETE qua API. |
+| Thông báo | /api/customers/me/notifications, /unread-count, /{id}/read, /read-all | API. Chuông cập nhật định kỳ 30 giây. |
+| Ví voucher, mã công khai | /api/customers/me/vouchers?status=…; /api/coupons | Ví đã tải qua UI/API. Có ba tab trạng thái. |
+| Chọn và áp mã | POST /api/coupons/applicable, /validate | UI/API. Phân biệt code công khai và userCouponId trong ví, tổng sau giảm đã hiển thị. |
+| Tìm kiếm, chi tiết, giỏ, đánh giá | /api/products/search, /products/{id}, /cart, /products/{id}/reviews | Giữ các luồng API thật đã nối, đã kiểm tra thêm giỏ trong lượt này. |
+| Khách trả hàng | /api/customers/me/orders/{code}/returnable-items; /api/customers/me/returns | UI kiểm tra đơn, chọn số lượng, tạo và mở chi tiết RTN-9. |
+| Dashboard/báo cáo/CSV | /api/admin/dashboard, /reports, /reports/export | Dashboard và báo cáo hiển thị UI. CSV qua HTTP và adapter Blob có Bearer token. |
+| Sản phẩm/ảnh/biến thể | /api/admin/products, /products/{id}/images, /products/{id}/variants, /variants/{id}, /uploads/images | UI tạo sản phẩm nháp và biến thể. HTTP tạo/sửa/đăng bán/upload ảnh qua. |
+| Danh mục/size/màu/bảng size | /api/admin/categories, /sizes, /colors, /size-charts | UI danh sách và tạo danh mục. Các thao tác ghi tương ứng qua HTTP. |
+| Tồn kho | /api/admin/inventory, /{id}/adjustments, /{id}/movements | UI danh sách. HTTP điều chỉnh/ngưỡng/lịch sử qua. |
+| Đơn hàng | /api/admin/orders, /counts, /{code}/transitions, /{code}/payment | UI danh sách. HTTP chuyển trạng thái và xác nhận thanh toán qua. Dựng nút từ allowedTransitions và quyền xác nhận thanh toán. |
+| Admin trả hàng | /api/admin/returns, /counts, /{code}/transitions | UI danh sách. HTTP duyệt → nhận → kiểm đạt → hoàn tiền qua. |
+| Khách hàng | /api/admin/customers?q=…; /{id}; /{id}/lock, /unlock | UI danh sách. HTTP tìm/chi tiết/khóa/mở qua, phiên bị khóa nhận 401. |
+| Kiểm duyệt đánh giá | /api/admin/reviews; PATCH /{id}/status | UI danh sách. HTTP ẩn/hiện qua. |
+| Chiến dịch | /api/admin/campaigns; /{id}/stats, /recipients, /usages, pause/resume/end/duplicate/issue | UI tạo nháp và chi tiết. HTTP sửa/tạm dừng/chạy lại/phát mã/thống kê/nhân bản/kết thúc qua. |
+
+### Kết quả kiểm tra
+
+- Trang chủ API được hiển thị tại / với bố cục storefront, ưu đãi và sản phẩm từ API. Logo, breadcrumb Trang chủ và tải lại trang đã kiểm tra qua UI.
+
+- FE lint và production build thành công.
+- Docker build BE tích hợp thành công, MongoDB healthy.
+- 78 kiểm tra HTTP thật qua trên bộ container tích hợp riêng, cùng kiểm thử UI ghi trong bảng.
+- Adapter FE qua Vite proxy đã qua kiểm tra phiên admin, CSV Blob, email, mã địa giới, 403, chọn voucher và lỗi coupon tiếng Việt.
+- Mock đã kiểm tra catalog, đăng nhập, đăng xuất. Chế độ API hiển thị lỗi khi request thất bại.
+- Các thao tác chưa đánh dấu UI trong bảng mới xác minh bằng HTTP/adapter. Chưa bao phủ mọi tổ hợp validation, chuyển trạng thái hoặc cạnh tranh đồng thời.
+
+### Phần BE vẫn thiếu trên nhánh đã đối chiếu
+
+Các mục này cũng được liệt kê trong Phần C của feat-voucher-admin-dashboard_TODO.md phía BE:
+
+- POST /api/checkout/quote và POST /api/orders để tạo đơn. Checkout hiện chọn/áp ưu đãi và hiển thị tổng tiền, chưa có thao tác đặt đơn.
+- GET /api/customers/me/orders, /{code} và POST /{code}/cancel. Khách có thể nhập mã đơn tại trang tạo trả hàng.
+- PUT /api/cart/items/{variantId} để đổi số lượng tuyệt đối, API gộp giỏ khách vãng lai.
+- GET /api/categories và GET /api/products công khai có bộ lọc/phân trang. Tìm kiếm dùng name bắt buộc và danh mục theo seed 1–4.
+- API reviewable-items, đánh giá gắn với đơn đã giao và cá nhân hóa.
+
+Size/màu chưa có endpoint DELETE, FE hỗ trợ tạo/sửa/ẩn theo hợp đồng. Xóa danh mục/bảng size bị vô hiệu hóa khi productCount > 0, xóa biến thể bị vô hiệu hóa khi hasOrders.

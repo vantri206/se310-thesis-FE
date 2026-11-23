@@ -25,6 +25,12 @@ export function AccountFrame({ title, children }: { title: string; children: Rea
           <NavLink to="/account/orders">Đơn hàng</NavLink>
           <NavLink to="/account/returns">Trả hàng</NavLink>
           <NavLink to="/account/reviews">Đánh giá</NavLink>
+          {api && (
+            <>
+              <NavLink to="/account/vouchers">Ví voucher</NavLink>
+              <NavLink to="/account/notifications">Thông báo</NavLink>
+            </>
+          )}
         </nav>
         <div className="account-content">{children}</div>
       </div>

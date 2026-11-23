@@ -8,6 +8,7 @@ import { errorText } from '../../lib/errorText'
 export function Register() {
   const navigate = useNavigate()
   const [form, setForm] = useState({
+    email: '',
     fullName: '',
     phone: '',
     password: '',
@@ -26,7 +27,9 @@ export function Register() {
           onSubmit={async (e) => {
             e.preventDefault()
             if ((!api && form.password.length < 6) || form.password !== form.confirmPassword) {
-              setNotice(api ? 'Mật khẩu xác nhận phải khớp.' : 'Mật khẩu cần ít nhất 6 ký tự và phải khớp.')
+              setNotice(
+                api ? 'Mật khẩu xác nhận phải khớp.' : 'Mật khẩu cần ít nhất 6 ký tự và phải khớp.',
+              )
               return
             }
             if (!agree) {
@@ -38,6 +41,7 @@ export function Register() {
             setNotice('')
             try {
               const input = {
+                email: api ? form.email.trim() || undefined : undefined,
                 fullName: form.fullName.trim(),
                 phone: form.phone.trim(),
                 password: form.password,
@@ -74,6 +78,16 @@ export function Register() {
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
           </label>
+          {api && (
+            <label>
+              Email (tùy chọn)
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </label>
+          )}
           <label>
             Mật khẩu *
             <input
@@ -100,7 +114,9 @@ export function Register() {
           </label>
           <Notice text={notice} />
           {pending && <p role="status">Đang gửi…</p>}
-          <button className="button primary full" disabled={pending}>Tạo tài khoản</button>
+          <button className="button primary full" disabled={pending}>
+            Tạo tài khoản
+          </button>
         </form>
         <p className="auth-foot">
           Đã có tài khoản? <Link to="/login">Đăng nhập</Link>

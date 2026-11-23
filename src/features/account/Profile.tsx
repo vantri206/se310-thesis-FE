@@ -15,6 +15,7 @@ export function Profile() {
   const api = dataSource === 'api'
   const user = (api ? apiSession.user : svc.currentUser())!
   const [name, setName] = useState(user.fullName)
+  const [email, setEmail] = useState(apiSession.user?.email ?? '')
   const [phone, setPhone] = useState(user.phone)
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -33,7 +34,7 @@ export function Profile() {
             setPending(true)
             setNotice('')
             try {
-              if (api) await httpApi.updateProfile(name.trim())
+              if (api) await httpApi.updateProfile(name.trim(), email.trim())
               else svc.updateProfile({ fullName: name.trim(), phone })
               setNotice('Đã lưu thông tin.')
             } catch (error) {
@@ -55,8 +56,20 @@ export function Profile() {
             </label>
             <label>
               Số điện thoại *
-              <input required type="tel" readOnly={api} value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <input
+                required
+                type="tel"
+                readOnly={api}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
             </label>
+            {api && (
+              <label>
+                Email
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </label>
+            )}
             <label>
               Ngày tham gia
               <input readOnly value={dateTime(user.createdAt)} />
@@ -65,7 +78,12 @@ export function Profile() {
           <Notice text={notice} />
           <button
             className="button primary"
-            disabled={pending || (name.trim() === user.fullName && phone === user.phone)}
+            disabled={
+              pending ||
+              (name.trim() === user.fullName &&
+                phone === user.phone &&
+                (!api || email === (apiSession.user?.email ?? '')))
+            }
           >
             {pending ? 'Đang lưu…' : 'Lưu thay đổi'}
           </button>
@@ -85,11 +103,14 @@ export function Profile() {
           </label>
         </section>
       )}
-      <button className="button outline" onClick={() => {
-        if (api) httpApi.logout()
-        else svc.logout()
-        navigate('/')
-      }}>
+      <button
+        className="button outline"
+        onClick={() => {
+          if (api) httpApi.logout()
+          else svc.logout()
+          navigate('/')
+        }}
+      >
         Đăng xuất
       </button>
     </AccountFrame>

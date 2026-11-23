@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { Layout } from './layouts/StoreLayout'
 import { CustomerOnly } from './layouts/CustomerOnly'
 import { Profile } from './features/account/Profile'
@@ -24,45 +24,121 @@ import { useRestoreSession } from './useApiSession'
 import { Empty } from './components/feedback'
 import { AccountFrame } from './layouts/AccountFrame'
 import { ApiCatalog } from './features/catalog/ApiCatalog'
+import { AdminDashboard } from './features/admin/AdminDashboard'
+import { ApiProductDetail, ApiCartPage, ApiMyReviews } from './features/catalog/ApiCommerce'
+import { Notifications, VoucherWallet } from './features/customer/Benefits'
+import { ApiCheckout } from './features/customer/ApiCheckout'
+import { ApiReturns, ApiReturnDetail, ApiNewReturn } from './features/customer/ApiReturns'
+import { AdminReports, CreateAdmin } from './features/admin/AdminReports'
+import { AdminCategories, AdminAttributes, AdminSizeCharts } from './features/admin/AdminTaxonomy'
+import { AdminProducts, AdminProductEditor } from './features/admin/AdminProducts'
+import { AdminInventory } from './features/admin/AdminInventory'
+import {
+  AdminOrders,
+  AdminOrderDetail,
+  AdminReturns,
+  AdminReturnDetail,
+} from './features/admin/AdminOrders'
+import { AdminCustomers, AdminReviews } from './features/admin/AdminCustomers'
+import {
+  AdminCampaigns,
+  AdminCampaignForm,
+  AdminCampaignDetail,
+} from './features/admin/AdminCampaigns'
 import './App.css'
 
 function App() {
   useRestoreSession()
   const api = dataSource === 'api'
-  const storefrontPage = (demo: React.ReactNode, title: string) => api ? (
-    <div className="container page"><Empty title={title} to="/products" cta="Tìm sản phẩm" /></div>
-  ) : demo
-  const accountPage = (demo: React.ReactNode, title: string) => api ? (
-    <AccountFrame title={title}><Empty title={"API " + title.toLocaleLowerCase("vi") + " chưa được hỗ trợ"} /></AccountFrame>
-  ) : demo
+  const accountPage = (demo: React.ReactNode, title: string) =>
+    api ? (
+      <AccountFrame title={title}>
+        <Empty
+          title="Chức năng đang được hoàn thiện"
+          to="/account/returns/new"
+          cta="Kiểm tra điều kiện trả hàng"
+        />
+      </AccountFrame>
+    ) : (
+      demo
+    )
   return (
     <BrowserRouter>
-      <Layout>
-        <Routes>
-          <Route path="/" element={api ? <Navigate to="/products" replace /> : <Home />} />
+      <Routes>
+        <Route path="/admin" element={<AdminDashboard />}>
+          <Route index element={<AdminReports dashboard />} />
+          <Route path="reports" element={<AdminReports />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="products/new" element={<AdminProductEditor />} />
+          <Route path="products/:id/edit" element={<AdminProductEditor />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="attributes" element={<AdminAttributes />} />
+          <Route path="size-charts" element={<AdminSizeCharts />} />
+          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="orders/:orderCode" element={<AdminOrderDetail />} />
+          <Route path="returns" element={<AdminReturns />} />
+          <Route path="returns/:returnCode" element={<AdminReturnDetail />} />
+          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="reviews" element={<AdminReviews />} />
+          <Route path="campaigns" element={<AdminCampaigns />} />
+          <Route path="campaigns/new" element={<AdminCampaignForm />} />
+          <Route path="campaigns/:id" element={<AdminCampaignDetail />} />
+          <Route path="admins" element={<CreateAdmin />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route
+          element={
+            <Layout>
+              <Outlet />
+            </Layout>
+          }
+        >
+          <Route path="/" element={<Home />} />
           <Route path="/products" element={api ? <ApiCatalog /> : <Catalog />} />
-          <Route path="/products/:productId" element={storefrontPage(<ProductDetail />, "Chi tiết sản phẩm chưa có API")} />
-          <Route path="/cart" element={storefrontPage(<CartPage />, "Giỏ hàng chưa có API")} />
-          <Route path="/checkout" element={storefrontPage(<Checkout />, "Thanh toán chưa có API")} />
-          <Route path="/checkout/success/:orderCode" element={storefrontPage(<Success />, "Xác nhận đơn hàng chưa có API")} />
+          <Route
+            path="/products/:productId"
+            element={api ? <ApiProductDetail /> : <ProductDetail />}
+          />
+          <Route path="/cart" element={api ? <ApiCartPage /> : <CartPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/policies/returns" element={<ReturnPolicyPage />} />
           <Route element={<CustomerOnly />}>
+            <Route path="/checkout" element={api ? <ApiCheckout /> : <Checkout />} />
+            <Route
+              path="/checkout/success/:orderCode"
+              element={api ? <Empty title="Chức năng tạo đơn đang được hoàn thiện" /> : <Success />}
+            />
             <Route path="/account/profile" element={<Profile />} />
             <Route path="/account/addresses" element={<Addresses />} />
-            <Route path="/account/orders" element={accountPage(<Orders />, "Đơn hàng")} />
-            <Route path="/account/orders/:orderCode" element={accountPage(<OrderDetail />, "Chi tiết đơn hàng")} />
-            <Route path="/account/returns" element={accountPage(<Returns />, "Trả hàng")} />
-            <Route path="/account/returns/new" element={accountPage(<NewReturn />, "Tạo yêu cầu trả hàng")} />
-            <Route path="/account/returns/:returnId" element={accountPage(<ReturnDetail />, "Chi tiết trả hàng")} />
-            <Route path="/account/reviews" element={accountPage(<Reviews />, "Đánh giá")} />
+            <Route path="/account/orders" element={accountPage(<Orders />, 'Đơn hàng')} />
+            <Route
+              path="/account/orders/:orderCode"
+              element={accountPage(<OrderDetail />, 'Chi tiết đơn hàng')}
+            />
+            <Route path="/account/returns" element={api ? <ApiReturns /> : <Returns />} />
+            <Route path="/account/returns/new" element={api ? <ApiNewReturn /> : <NewReturn />} />
+            <Route
+              path="/account/returns/:returnId"
+              element={api ? <ApiReturnDetail /> : <ReturnDetail />}
+            />
+            <Route path="/account/reviews" element={api ? <ApiMyReviews /> : <Reviews />} />
+            <Route
+              path="/account/notifications"
+              element={api ? <Notifications /> : <Empty title="Chưa có thông báo trong bản demo" />}
+            />
+            <Route
+              path="/account/vouchers"
+              element={
+                api ? <VoucherWallet /> : <Empty title="Chưa có ví voucher trong bản demo" />
+              }
+            />
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Layout>
+        </Route>
+      </Routes>
     </BrowserRouter>
   )
 }
-
 export default App

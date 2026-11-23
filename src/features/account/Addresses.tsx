@@ -20,13 +20,17 @@ export function Addresses() {
   useEffect(() => {
     if (!api) return
     const controller = new AbortController()
-    httpApi.addresses(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setAddresses(result)
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setLoadError(errorText(error))
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false)
-    })
+    httpApi
+      .addresses(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setAddresses(result)
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setLoadError(errorText(error))
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
     return () => controller.abort()
   }, [api, revision])
   const reload = () => {
@@ -56,10 +60,14 @@ export function Addresses() {
         </button>
       </div>
       <Notice text={notice} />
-      {loading ? <p role="status">Đang tải địa chỉ…</p> : loadError ? (
+      {loading ? (
+        <p role="status">Đang tải địa chỉ…</p>
+      ) : loadError ? (
         <>
           <Notice text={loadError} />
-          <button className="button outline" onClick={reload}>Thử lại</button>
+          <button className="button outline" onClick={reload}>
+            Thử lại
+          </button>
         </>
       ) : list.length ? (
         <div className="stack">
@@ -73,7 +81,7 @@ export function Addresses() {
                   {a.addressLine}, {a.ward}, {a.district}, {a.province}
                 </p>
               </div>
-              {!api && (
+              {
                 <div className="button-row">
                   <button className="text-link" onClick={() => edit(a)}>
                     Sửa
@@ -81,30 +89,61 @@ export function Addresses() {
                   {!a.isDefault && (
                     <button
                       className="text-link"
-                      onClick={() => svc.saveAddress({ ...a, isDefault: true }, a.id)}
+                      disabled={pending}
+                      onClick={async () => {
+                        setPending(true)
+                        try {
+                          if (api) {
+                            await httpApi.updateAddress(a.id, { ...a, isDefault: true })
+                            reload()
+                          } else svc.saveAddress({ ...a, isDefault: true }, a.id)
+                        } catch (e) {
+                          setNotice(errorText(e))
+                        } finally {
+                          setPending(false)
+                        }
+                      }}
                     >
                       Đặt mặc định
                     </button>
                   )}
                   <button
                     className="text-link danger-text"
-                    onClick={() => {
-                      if (confirm('Xóa địa chỉ?')) svc.deleteAddress(a.id)
+                    disabled={pending}
+                    onClick={async () => {
+                      if (!confirm('Xóa địa chỉ?')) return
+                      setPending(true)
+                      try {
+                        if (api) {
+                          await httpApi.deleteAddress(a.id)
+                          reload()
+                        } else svc.deleteAddress(a.id)
+                      } catch (e) {
+                        setNotice(errorText(e))
+                      } finally {
+                        setPending(false)
+                      }
                     }}
                   >
                     Xóa
                   </button>
                 </div>
-              )}
+              }
             </div>
           ))}
         </div>
       ) : (
         <Empty title="Chưa có địa chỉ" />
       )}
-      {api && <p>Sửa, xóa và đổi địa chỉ mặc định hiện chưa được hỗ trợ.</p>}
+
       {open && (
-        <Modal title={`${editing ? 'Sửa' : 'Thêm'} địa chỉ`} onDismiss={() => { if (!pending) setOpen(false) }} className="address-modal">
+        <Modal
+          title={`${editing ? 'Sửa' : 'Thêm'} địa chỉ`}
+          onDismiss={() => {
+            if (!pending) setOpen(false)
+          }}
+          className="address-modal"
+        >
           <form
             onSubmit={async (e) => {
               e.preventDefault()
@@ -113,7 +152,8 @@ export function Addresses() {
               setFormError('')
               try {
                 if (api) {
-                  await httpApi.createAddress(form)
+                  if (editing) await httpApi.updateAddress(editing, form)
+                  else await httpApi.createAddress(form)
                   reload()
                 } else svc.saveAddress(form, editing || undefined)
                 setOpen(false)
@@ -135,7 +175,9 @@ export function Addresses() {
               Đặt làm mặc định
             </label>
             <Notice text={formError} />
-            <button className="button primary" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu địa chỉ'}</button>
+            <button className="button primary" disabled={pending}>
+              {pending ? 'Đang lưu…' : 'Lưu địa chỉ'}
+            </button>
           </form>
         </Modal>
       )}

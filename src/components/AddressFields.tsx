@@ -1,3 +1,4 @@
+import { LocationFields } from './LocationFields'
 import type { AddressInput } from '../services'
 
 const locations: Record<string, Record<string, string[]>> = {
@@ -38,23 +39,18 @@ export function AddressFields({
           onChange={(e) => set('recipientPhone', e.target.value)}
         />
       </label>
-      {api ? ([
-        ['province', 'Tỉnh/Thành'],
-        ['district', 'Quận/Huyện'],
-        ['ward', 'Phường/Xã'],
-      ] as const).map(([key, label]) => (
-        <label key={key}>
-          {label} *
-          <input required maxLength={100} value={value[key]} onChange={(e) => set(key, e.target.value)} />
-        </label>
-      )) : (
+      {api ? (
+        <LocationFields value={value} onChange={onChange} />
+      ) : (
         <>
           <label>
             Tỉnh/Thành *
             <select
               required
               value={value.province}
-              onChange={(e) => onChange({ ...value, province: e.target.value, district: '', ward: '' })}
+              onChange={(e) =>
+                onChange({ ...value, province: e.target.value, district: '', ward: '' })
+              }
             >
               <option value="">Chọn tỉnh/thành</option>
               {Object.keys(locations).map((x) => (
@@ -89,7 +85,11 @@ export function AddressFields({
       {!api && (
         <label>
           Mã bưu chính
-          <input maxLength={20} value={value.postalCode} onChange={(e) => set('postalCode', e.target.value)} />
+          <input
+            maxLength={20}
+            value={value.postalCode}
+            onChange={(e) => set('postalCode', e.target.value)}
+          />
         </label>
       )}
       <label className="span-2">

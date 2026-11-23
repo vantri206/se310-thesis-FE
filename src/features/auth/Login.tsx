@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { dataSource, httpApi } from '../../api'
+import { dataSource, httpApi, getSession } from '../../api'
 import * as svc from '../../services'
 import { Notice } from '../../components/feedback'
 import { errorText } from '../../lib/errorText'
@@ -29,7 +29,11 @@ export function Login() {
               else svc.login(phone, password)
               const target = params.get('returnTo')
               navigate(
-                target?.startsWith('/') && !target.startsWith('//') ? target : '/account/profile',
+                target?.startsWith('/') && !target.startsWith('//')
+                  ? target
+                  : api && getSession().user?.role === 'admin'
+                    ? '/admin'
+                    : '/account/profile',
               )
             } catch (error) {
               setNotice(errorText(error))
@@ -63,7 +67,9 @@ export function Login() {
           </label>
           <Notice text={notice} />
           {pending && <p role="status">Đang gửi…</p>}
-          <button className="button primary full" disabled={pending}>Đăng nhập</button>
+          <button className="button primary full" disabled={pending}>
+            Đăng nhập
+          </button>
         </form>
         <p className="auth-foot">
           Chưa có tài khoản? <Link to="/register">Đăng ký</Link>

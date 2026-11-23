@@ -38,6 +38,9 @@ export type Address = {
   ward: string
   district: string
   province: string
+  provinceCode?: number | null
+  districtCode?: number | null
+  wardCode?: number | null
   postalCode: string
   isDefault: boolean
 }
@@ -55,7 +58,23 @@ export const suitableForOptions = [
   { value: 'outdoor', label: 'Khoác ngoài' },
 ] as const
 export type SuitableFor = (typeof suitableForOptions)[number]['value']
-export type SizeChart = { id: string; name: string; categoryIds: string[]; items: { sizeLabel: string; chestCm: number; waistCm: number; hipCm: number; lengthCm: number; heightMinCm: number; heightMaxCm: number; weightMinKg: number; weightMaxKg: number; notes: string }[] }
+export type SizeChart = {
+  id: string
+  name: string
+  categoryIds: string[]
+  items: {
+    sizeLabel: string
+    chestCm: number
+    waistCm: number
+    hipCm: number
+    lengthCm: number
+    heightMinCm: number
+    heightMaxCm: number
+    weightMinKg: number
+    weightMaxKg: number
+    notes: string
+  }[]
+}
 export type Variant = {
   id: string
   productId: string

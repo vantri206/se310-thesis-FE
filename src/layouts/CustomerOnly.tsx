@@ -9,15 +9,30 @@ export function CustomerOnly() {
   const api = dataSource === 'api'
   const location = useLocation()
   const returnTo = `${location.pathname}${location.search}`
-  if (api && apiSession.loading) return <p className="container page" role="status">Đang kiểm tra phiên…</p>
-  if (api && apiSession.error) return (
-    <div className="container page">
-      <p role="alert">{apiSession.error}</p>
-      <div className="button-row">
-        <button className="button outline" onClick={() => void restoreSession()}>Thử lại</button>
-        <button className="button outline" onClick={httpApi.logout}>Đăng xuất</button>
+  if (api && apiSession.loading)
+    return (
+      <p className="container page" role="status">
+        Đang kiểm tra phiên…
+      </p>
+    )
+  if (api && apiSession.error)
+    return (
+      <div className="container page">
+        <p role="alert">{apiSession.error}</p>
+        <div className="button-row">
+          <button className="button outline" onClick={() => void restoreSession()}>
+            Thử lại
+          </button>
+          <button className="button outline" onClick={httpApi.logout}>
+            Đăng xuất
+          </button>
+        </div>
       </div>
-    </div>
+    )
+  if (api && apiSession.user?.role === 'admin') return <Navigate to="/admin" replace />
+  return (api ? apiSession.user : svc.currentUser()) ? (
+    <Outlet />
+  ) : (
+    <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
   )
-  return (api ? apiSession.user : svc.currentUser()) ? <Outlet /> : <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />
 }

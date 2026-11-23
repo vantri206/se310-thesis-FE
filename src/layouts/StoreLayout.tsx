@@ -1,3 +1,4 @@
+import { NotificationBell } from '../features/customer/Benefits'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
@@ -48,17 +49,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
           </form>
           <div className="header-actions">
-            <button className="mobile-search-toggle" aria-label="Mở tìm kiếm" onClick={() => setMobileSearch(!mobileSearch)}>
+            <NotificationBell />
+            <button
+              className="mobile-search-toggle"
+              aria-label="Mở tìm kiếm"
+              onClick={() => setMobileSearch(!mobileSearch)}
+            >
               <Search />
             </button>
-            <Link aria-label="Tài khoản" title={user ? user.fullName : 'Đăng nhập'} to={user ? '/account/profile' : '/login'}>
+            <Link
+              aria-label="Tài khoản"
+              title={user ? user.fullName : 'Đăng nhập'}
+              to={user ? '/account/profile' : '/login'}
+            >
               <UserRound />
               <span>{user ? user.fullName : 'Tài khoản'}</span>
             </Link>
             <Link aria-label="Giỏ hàng" className="cart-link" to="/cart">
               <ShoppingBag />
               <span>Giỏ hàng</span>
-              <b>{cartCount}</b>
+              {!api && <b>{cartCount}</b>}
             </Link>
             <button className="menu-toggle" aria-label="Mở menu" onClick={() => setMenu(!menu)}>
               {menu ? <X /> : <Menu />}
@@ -66,14 +76,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav className={menu ? 'nav open' : 'nav'} aria-label="Danh mục sản phẩm">
-          <Link to="/products" onClick={() => setMenu(false)}>TẤT CẢ</Link>
+          <Link to="/products" onClick={() => setMenu(false)}>
+            TẤT CẢ
+          </Link>
           {categories.map((c) => (
-            <Link key={c.id} to={`/products?category=${api ? c.id.slice(3) : c.id}`} onClick={() => setMenu(false)}>
+            <Link
+              key={c.id}
+              to={`/products?category=${api ? c.id.slice(3) : c.id}`}
+              onClick={() => setMenu(false)}
+            >
               {c.name.toLocaleUpperCase('vi')}
             </Link>
           ))}
         </nav>
       </header>
+      {api && apiSession.user?.role === 'admin' && (
+        <div className="container">
+          <Link to="/admin">Trang quản trị</Link>
+        </div>
+      )}
       <main>{children}</main>
       <footer className="footer">
         <div className="container footer-grid">
