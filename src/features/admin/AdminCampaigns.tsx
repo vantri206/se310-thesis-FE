@@ -36,9 +36,9 @@ export function AdminCampaigns() {
   return (
     <>
       <div className="admin-toolbar">
-        <h1>Chiến dịch khuyến mãi</h1>
+        <h1>Voucher</h1>
         <Link to="/admin/campaigns/new" className="button primary">
-          Tạo chiến dịch
+          Tạo voucher
         </Link>
       </div>
       <Filters
@@ -83,7 +83,7 @@ export function AdminCampaigns() {
             rowKey={(row) => row.campaignId}
             columns={[
               {
-                label: 'Chiến dịch',
+                label: 'Voucher',
                 render: (row) => <Link to={'/admin/campaigns/' + row.campaignId}>{row.name}</Link>,
               },
               { label: 'Mã', render: (row) => row.coupon.code },
@@ -139,7 +139,7 @@ export function AdminCampaignForm({
         'triggerMinSpent',
       ].includes(name))
   const fields: Field[] = [
-    { name: 'name', label: 'Tên chiến dịch', required: true, max: 150 },
+    { name: 'name', label: 'Tên voucher', required: true, max: 150 },
     { name: 'description', label: 'Mô tả', type: 'textarea', max: 1000 },
     ...(!initial
       ? [
@@ -222,7 +222,7 @@ export function AdminCampaignForm({
     )
   return (
     <>
-      <h1>{initial ? 'Sửa chiến dịch' : 'Tạo chiến dịch'}</h1>
+      <h1>{initial ? 'Sửa voucher' : 'Tạo voucher'}</h1>
 
       {alreadyUsed && (
         <Notice text="Quy tắc giảm giá đã khóa sau khi phát hoặc sử dụng. Có thể nhân bản để tạo quy tắc mới." />
@@ -363,22 +363,53 @@ export function AdminCampaignForm({
           values.appliesTo === 'categories' && (
             <fieldset disabled={disabled('categoryIds')} className="panel">
               <legend>Danh mục áp dụng khi chọn phạm vi danh mục</legend>
-              {categories.data?.map((category) => (
-                <label className="inline-check" key={category.categoryId}>
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes(category.categoryId)}
-                    onChange={(event) =>
-                      setSelectedCategories(
-                        event.target.checked
-                          ? [...selectedCategories, category.categoryId]
-                          : selectedCategories.filter((id) => id !== category.categoryId),
-                      )
-                    }
-                  />
-                  {category.name}
-                </label>
-              ))}
+              <label className="inline-check">
+                <input
+                  type="checkbox"
+                  checked={
+                    !!categories.data?.length &&
+                    categories.data.every((category) =>
+                      selectedCategories.includes(category.categoryId),
+                    )
+                  }
+                  ref={(element) => {
+                    if (element)
+                      element.indeterminate =
+                        !!categories.data?.some((category) =>
+                          selectedCategories.includes(category.categoryId),
+                        ) &&
+                        !categories.data.every((category) =>
+                          selectedCategories.includes(category.categoryId),
+                        )
+                  }}
+                  onChange={(event) =>
+                    setSelectedCategories(
+                      event.target.checked
+                        ? (categories.data ?? []).map((category) => category.categoryId)
+                        : [],
+                    )
+                  }
+                />
+                Chọn tất cả
+              </label>
+              <div className="campaign-category-options">
+                {categories.data?.map((category) => (
+                  <label className="inline-check" key={category.categoryId}>
+                    <input
+                      type="checkbox"
+                      checked={selectedCategories.includes(category.categoryId)}
+                      onChange={(event) =>
+                        setSelectedCategories(
+                          event.target.checked
+                            ? [...selectedCategories, category.categoryId]
+                            : selectedCategories.filter((id) => id !== category.categoryId),
+                        )
+                      }
+                    />
+                    {category.name}
+                  </label>
+                ))}
+              </div>
             </fieldset>
           )
         }
@@ -395,7 +426,7 @@ export function AdminCampaignDetail() {
   const campaign = resource.data
   return (
     <>
-      <Link to="/admin/campaigns">Về chiến dịch</Link>
+      <Link to="/admin/campaigns">Về voucher</Link>
       <ResourceState
         error={resource.error}
         loading={!campaign && !resource.error}
@@ -455,7 +486,7 @@ export function AdminCampaignDetail() {
               ? 'Phát mã'
               : action === 'duplicate'
                 ? 'Nhân bản'
-                : 'Cập nhật chiến dịch'
+                : 'Cập nhật voucher'
           }
           onDismiss={() => setAction(undefined)}
         >
@@ -471,10 +502,10 @@ export function AdminCampaignDetail() {
             <>
               <p>
                 {action === 'end'
-                  ? 'Kết thúc chiến dịch sẽ ngừng phát và sử dụng mã theo quy tắc của hệ thống. Kiểm tra chiến dịch trước khi xác nhận.'
+                  ? 'Kết thúc voucher sẽ ngừng phát và sử dụng mã theo quy tắc của hệ thống. Kiểm tra voucher trước khi xác nhận.'
                   : action === 'issue'
                     ? 'Mã sẽ được phát vào ví của nhóm khách được chọn. Kiểm tra đối tượng trước khi xác nhận.'
-                    : 'Xác nhận thao tác cho chiến dịch “' + campaign.name + '”.'}
+                    : 'Xác nhận thao tác cho voucher “' + campaign.name + '”.'}
               </p>
               <AdminForm
                 fields={
@@ -521,7 +552,7 @@ export function AdminCampaignDetail() {
                 }}
                 submit={
                   action === 'end'
-                    ? 'Xác nhận kết thúc chiến dịch'
+                    ? 'Xác nhận kết thúc voucher'
                     : action === 'issue'
                       ? 'Xác nhận phát mã'
                       : 'Xác nhận'

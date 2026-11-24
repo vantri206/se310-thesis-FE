@@ -18,6 +18,27 @@ export function useApiResource<T>(path: string, authenticated = false, enabled =
       })
     return () => controller.abort()
   }, [path, authenticated, attempt, enabled])
+  useEffect(() => {
+    if (
+      !enabled ||
+      !/^\/(categories|materials|occasions|products|cart|storefront)(\/|\?|$)/.test(path)
+    )
+      return
+    const refresh = () => setAttempt((value) => value + 1)
+    const storage = (event: StorageEvent) => {
+      if (event.key === 'se310:catalog-revision') refresh()
+    }
+    window.addEventListener('focus', refresh)
+    window.addEventListener('se310:catalog-updated', refresh)
+    window.addEventListener('se310:cart-updated', refresh)
+    window.addEventListener('storage', storage)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('se310:catalog-updated', refresh)
+      window.removeEventListener('se310:cart-updated', refresh)
+      window.removeEventListener('storage', storage)
+    }
+  }, [path, enabled])
   const reload = () => {
     setState({ path })
     setAttempt((value) => value + 1)

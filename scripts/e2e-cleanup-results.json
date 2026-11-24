@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-24",
+  "actions": [
+    "Cancelled QA order THM-1048"
+  ],
+  "scope": "Only QA Browser fixtures verified by product SKU prefix; historical receipts/orders retained."
+}

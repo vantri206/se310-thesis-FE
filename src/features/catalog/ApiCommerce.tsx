@@ -1,23 +1,30 @@
+import { ProductReviews } from '../reviews/ProductReviews'
+export { ApiMyReviews } from '../reviews/ApiMyReviews'
+import { CartColumns, CartHeading, CartLine } from '../../components/CartProductInfo'
+import { Breadcrumb } from '../../components/Breadcrumb'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import {
-  httpApi,
-  type ProductDetail,
-  type ApiCart,
-  type ApiReview,
-  type ReviewPage,
-} from '../../api'
+import { httpApi, type ProductDetail, type ApiCart } from '../../api'
 import { useApiSession } from '../../useApiSession'
 import { useApiResource } from '../../useApiResource'
 import { Empty, Notice } from '../../components/feedback'
-import { money, dateTime } from '../../domain'
+import { money } from '../../domain'
 import { errorText } from '../../lib/errorText'
+import { addGuestItem, useGuestCart, writeGuestCart } from '../../guestCart'
 
 export function ApiProductDetail() {
+  const { productId } = useParams()
+  return <ApiProductDetailContent key={productId} />
+}
+function ApiProductDetailContent() {
   const { productId = '' } = useParams()
-  const resource = useApiResource<ProductDetail>('/products/' + encodeURIComponent(productId))
+  const resource = useApiResource<ProductDetail>(
+    (/^\d+$/.test(productId) ? '/products/' : '/products/slug/') + encodeURIComponent(productId),
+  )
   const session = useApiSession()
   const [variant, setVariant] = useState('')
+  const [color, setColor] = useState('')
+  const [image, setImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
@@ -39,39 +46,124 @@ export function ApiProductDetail() {
   const available = Math.max(0, (selected?.quantityOnHand ?? 0) - (selected?.quantityReserved ?? 0))
   return (
     <div className="container page">
-      <Link to="/products">Quay về tìm kiếm</Link>
-      <div className="form-grid">
-        <div>
-          {product.images.map(
-            (image, index) =>
-              image.imageUrl && (
-                <img
-                  key={index}
-                  src={image.imageUrl}
-                  alt={image.altText ?? product.name}
-                  style={{ width: '100%', maxWidth: 520 }}
-                />
-              ),
-          )}
+      <Breadcrumb title={product.name} />
+      <div className="product-detail">
+        <div className="gallery">
+          <div className="gallery-main">
+            {product.images[image]?.imageUrl ? (
+              <img
+                src={product.images[image].imageUrl!}
+                srcSet={
+                  product.images[image].srcset
+                    ? Object.entries(product.images[image].srcset!)
+                        .map(([key, url]) => url + ' ' + key.slice(1) + 'w')
+                        .join(', ')
+                    : undefined
+                }
+                sizes="(max-width: 760px) 100vw, 55vw"
+                style={{
+                  objectPosition: `${(product.images[image].focalX ?? 0.5) * 100}% ${(product.images[image].focalY ?? 0.5) * 100}%`,
+                }}
+                alt={product.images[image].altText ?? product.name}
+              />
+            ) : (
+              <div className="empty">Chưa có ảnh sản phẩm</div>
+            )}
+          </div>
+          <div className="gallery-thumbs">
+            {product.images.map((item, index) => (
+              <button
+                key={index}
+                type="button"
+                className={image === index ? 'active' : ''}
+                aria-label={'Xem ảnh ' + (index + 1)}
+                onClick={() => setImage(index)}
+              >
+                {item.imageUrl && <img src={item.imageUrl} alt={item.altText ?? product.name} />}
+              </button>
+            ))}
+          </div>
         </div>
-        <section className="panel">
+        <section className="buy-panel">
           <h1>{product.name}</h1>
-          <p>{product.description}</p>
-          <p>{product.material}</p>
-          <label>
-            Màu và kích thước
-            <select value={variant} onChange={(e) => setVariant(e.target.value)}>
-              <option value="">Chọn biến thể</option>
-              {product.variants.map((item) => (
-                <option key={item.variantId} value={item.variantId}>
-                  {item.color} / {item.size}
-                </option>
+
+          <div className="detail-price">
+            <h2>{money(selected?.price ?? product.basePrice ?? 0)}</h2>
+          </div>
+          <p className="product-material">
+            Chất liệu: {product.material || product.materialGroup?.name || 'Đang cập nhật'}
+          </p>
+          <div className="choice">
+            <strong>Màu sắc {color}</strong>
+            <div className="color-options">
+              {[
+                ...new Map(product.variants.map((item) => [item.color, item.hexCode])).entries(),
+              ].map(([name, hex]) => (
+                <button
+                  key={name}
+                  aria-label={name ?? ''}
+                  title={name ?? ''}
+                  className={color === name ? 'active' : ''}
+                  onClick={() => {
+                    setColor(name ?? '')
+                    setVariant('')
+                    setQuantity(1)
+                    const colorId = product.variants.find((v) => v.color === name)?.colorId
+                    const colorImage = product.images.findIndex(
+                      (i) => colorId != null && i.colorId === colorId,
+                    )
+                    setImage(colorImage >= 0 ? colorImage : 0)
+                  }}
+                >
+                  <i style={{ background: hex ?? '#ddd' }} />
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
+          <div className="choice">
+            <strong>Kích thước</strong>
+            <div className="size-options">
+              {[...new Set(product.variants.map((item) => item.size))].map((size) => {
+                const item = product.variants.find(
+                  (item) => item.size === size && item.color === color,
+                )
+                const unavailable =
+                  !item || (item.quantityOnHand ?? 0) - (item.quantityReserved ?? 0) <= 0
+                return (
+                  <button
+                    type="button"
+                    key={size}
+                    className={selected?.size === size ? 'active' : ''}
+                    disabled={!!color && unavailable}
+                    onClick={() => {
+                      if (item) setVariant(String(item.variantId))
+                      setQuantity(1)
+                    }}
+                  >
+                    {size}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <SizeSuggestion
+            productId={String(product.productId)}
+            onSuggested={(size) => {
+              const option = product.variants.find(
+                (v) =>
+                  v.size === size &&
+                  (!color || v.color === color) &&
+                  (v.quantityOnHand ?? 0) - (v.quantityReserved ?? 0) > 0,
+              )
+              if (option) {
+                setColor(option.color ?? '')
+                setVariant(String(option.variantId))
+                setQuantity(1)
+              }
+            }}
+          />
           {selected && (
             <>
-              <h2>{money(selected.price ?? product.basePrice ?? 0)}</h2>
               <p>Còn {available} sản phẩm</p>
             </>
           )}
@@ -82,7 +174,19 @@ export function ApiProductDetail() {
               setPending(true)
               setNotice('')
               try {
-                await httpApi.addCart(selected.variantId, quantity)
+                if (session.user?.role === 'customer')
+                  await httpApi.addCart(selected.variantId, quantity)
+                else
+                  addGuestItem({
+                    variantId: selected.variantId,
+                    quantity,
+                    productId: product.productId,
+                    productName: product.name,
+                    size: selected.size ?? '',
+                    color: selected.color ?? '',
+                    price: selected.price ?? product.basePrice ?? 0,
+                    imageUrl: product.images[0]?.imageUrl ?? null,
+                  })
                 setNotice('Đã thêm vào giỏ hàng.')
               } catch (error) {
                 setNotice(errorText(error))
@@ -102,7 +206,7 @@ export function ApiProductDetail() {
                 required
               />
             </label>
-            {session.user?.role === 'customer' ? (
+            {session.user?.role !== 'admin' ? (
               <button className="button primary" disabled={pending || !selected || available < 1}>
                 {pending ? 'Đang thêm…' : 'Thêm vào giỏ'}
               </button>
@@ -118,272 +222,271 @@ export function ApiProductDetail() {
           <Notice text={notice} />
         </section>
       </div>
+      <section className="section">
+        <h2>Chi tiết sản phẩm</h2>
+        <p>{product.description}</p>
+        {product.careInstructions && (
+          <>
+            <h3>Hướng dẫn bảo quản</h3>
+            <p>{product.careInstructions}</p>
+          </>
+        )}
+      </section>
       {product.sizeChart && (
-        <section className="panel admin-table-wrap">
+        <section className="panel admin-table-wrap product-size-chart">
           <h2>{product.sizeChart.name}</h2>
           <table className="admin-table">
             <thead>
               <tr>
                 <th>Size</th>
-                <th>Ngực</th>
-                <th>Eo</th>
-                <th>Hông</th>
-                <th>Dài</th>
+                <th>Ngực (cm)</th>
+                <th>Eo (cm)</th>
+                <th>Hông (cm)</th>
+                <th>Chiều cao (cm)</th>
+                <th>Cân nặng (kg)</th>
+                <th>Ghi chú</th>
               </tr>
             </thead>
             <tbody>
               {product.sizeChart.items.map((item, index) => (
                 <tr key={index}>
                   <td>{item.sizeLabel}</td>
-                  <td>{item.chestCm}</td>
-                  <td>{item.waistCm}</td>
-                  <td>{item.hipCm}</td>
-                  <td>{item.lengthCm}</td>
+                  <td>{item.chestCm ?? '—'}</td>
+                  <td>{item.waistCm ?? '—'}</td>
+                  <td>{item.hipCm ?? '—'}</td>
+                  <td>
+                    {item.heightMinCm == null && item.heightMaxCm == null
+                      ? '—'
+                      : (item.heightMinCm ?? '…') + ' – ' + (item.heightMaxCm ?? '…')}
+                  </td>
+                  <td>
+                    {item.weightMinKg == null && item.weightMaxKg == null
+                      ? '—'
+                      : (item.weightMinKg ?? '…') + ' – ' + (item.weightMaxKg ?? '…')}
+                  </td>
+                  <td>{item.notes || '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
       )}
-      <ProductReviews key={productId} id={productId} />
+      <ProductReviews key={productId} id={String(product.productId)} />
     </div>
-  )
-}
-
-function ProductReviews({ id }: { id: string }) {
-  const [page, setPage] = useState(1)
-  const resource = useApiResource<ReviewPage>(
-    '/products/' + encodeURIComponent(id) + '/reviews?page=' + page + '&pageSize=10',
-  )
-  const session = useApiSession()
-  const [pending, setPending] = useState(false)
-  const [notice, setNotice] = useState('')
-  return (
-    <section className="panel">
-      <h2>Đánh giá sản phẩm</h2>
-      <Notice text={resource.error ?? ''} />
-      {resource.error && <button onClick={resource.reload}>Thử lại</button>}
-      {!resource.data && !resource.error && <p role="status">Đang tải đánh giá…</p>}
-      {resource.data && (
-        <>
-          <p>
-            {resource.data.totalCount} đánh giá · {resource.data.averageRating}/5
-          </p>
-          {resource.data.items.map((item) => (
-            <article key={item.reviewId}>
-              <strong>
-                {item.reviewerName ?? 'Khách hàng'} · {item.rating}/5
-              </strong>
-              <p>{item.comment}</p>
-              <small>{dateTime(item.createdAt)}</small>
-              {session.user?.role === 'admin' && (
-                <button
-                  disabled={pending}
-                  className="text-link danger-text"
-                  onClick={async () => {
-                    if (!confirm('Xóa đánh giá này?')) return
-                    setPending(true)
-                    try {
-                      await httpApi.request(
-                        '/admin/reviews/' + item.reviewId,
-                        { method: 'DELETE' },
-                        true,
-                      )
-                      resource.reload()
-                    } catch (e) {
-                      setNotice(errorText(e))
-                    } finally {
-                      setPending(false)
-                    }
-                  }}
-                >
-                  Xóa đánh giá
-                </button>
-              )}
-            </article>
-          ))}
-          <div className="button-row">
-            <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Trang trước
-            </button>
-            <span>Trang {page}</span>
-            <button
-              disabled={page * 10 >= resource.data.totalCount}
-              onClick={() => setPage(page + 1)}
-            >
-              Trang sau
-            </button>
-          </div>
-        </>
-      )}
-      {session.user?.role === 'customer' && (
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault()
-            if (pending) return
-            const form = event.currentTarget
-            const values = new FormData(form)
-            setPending(true)
-            setNotice('')
-            try {
-              await httpApi.request(
-                '/products/' + encodeURIComponent(id) + '/reviews',
-                {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    rating: Number(values.get('rating')),
-                    comment: values.get('comment'),
-                  }),
-                },
-                true,
-              )
-              form.reset()
-              resource.reload()
-              setNotice('Đã gửi đánh giá.')
-            } catch (e) {
-              setNotice(errorText(e))
-            } finally {
-              setPending(false)
-            }
-          }}
-        >
-          <label>
-            Số sao
-            <select name="rating">
-              {[5, 4, 3, 2, 1].map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Nội dung
-            <textarea name="comment" required minLength={10} maxLength={500} />
-          </label>
-          <button className="button primary" disabled={pending}>
-            Gửi đánh giá
-          </button>
-        </form>
-      )}
-      <Notice text={notice} />
-    </section>
   )
 }
 
 export function ApiCartPage() {
+  const guest = useGuestCart()
   const session = useApiSession()
   const resource = useApiResource<ApiCart>('/cart', true)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
+  const update = async (variantId: number, body: { selected?: boolean; quantity?: number }) => {
+    if (pending) return
+    setPending(true)
+    setNotice('')
+    try {
+      await httpApi.request(
+        '/cart/items/' + variantId,
+        { method: 'PATCH', body: JSON.stringify(body) },
+        true,
+      )
+      resource.reload()
+    } catch (e) {
+      setNotice(errorText(e))
+    } finally {
+      setPending(false)
+    }
+  }
   if (!session.user)
     return (
-      <div className="container page">
-        <h1>Giỏ hàng</h1>
-        <Link className="button primary" to="/login?returnTo=%2Fcart">
-          Đăng nhập để xem giỏ hàng
-        </Link>
+      <div className="container page cart-page">
+        <CartHeading />
+        {guest.length === 0 ? (
+          <Empty title="Giỏ hàng đang trống" to="/products" />
+        ) : (
+          <>
+            <CartColumns />
+            {guest.map((item) => (
+              <CartLine
+                key={item.variantId}
+                productId={item.productId}
+                name={item.productName}
+                imageUrl={item.imageUrl}
+                color={item.color}
+                size={item.size}
+                unitPrice={item.price}
+                quantity={item.quantity}
+                total={item.price * item.quantity}
+                increaseDisabled={item.quantity >= 99}
+                onDecrease={() =>
+                  writeGuestCart(
+                    guest.map((i) =>
+                      i.variantId === item.variantId ? { ...i, quantity: i.quantity - 1 } : i,
+                    ),
+                  )
+                }
+                onIncrease={() =>
+                  writeGuestCart(
+                    guest.map((i) =>
+                      i.variantId === item.variantId ? { ...i, quantity: i.quantity + 1 } : i,
+                    ),
+                  )
+                }
+                onRemove={() => writeGuestCart(guest.filter((i) => i.variantId !== item.variantId))}
+              />
+            ))}
+            <div className="cart-checkout-summary">
+              <p className="muted">Giá và tồn kho sẽ được kiểm tra lại khi đăng nhập.</p>
+              <Link className="button primary" to="/login?returnTo=%2Fcart">
+                Đăng nhập để xem giỏ hàng
+              </Link>
+            </div>
+          </>
+        )}
       </div>
     )
   return (
-    <div className="container page">
-      <h1>Giỏ hàng</h1>
+    <div className="container page cart-page">
+      <CartHeading />
+      <Notice text={sessionStorage.getItem('se310:cart-merge-notice') ?? ''} />
       <Notice text={resource.error ?? notice} />
       {resource.error ? (
-        <button onClick={resource.reload}>Thử lại</button>
+        <button className="button outline" onClick={resource.reload}>
+          Thử lại
+        </button>
       ) : !resource.data ? (
         <p role="status">Đang tải giỏ hàng…</p>
+      ) : !resource.data.items.length ? (
+        <Empty title="Giỏ hàng trống" to="/products" />
       ) : (
         <>
-          {!resource.data.items.length && <Empty title="Giỏ hàng trống" to="/products" />}
+          <CartColumns />
           {resource.data.items.map((item) => (
-            <article key={item.variantId} className="panel address-card">
-              <div>
-                <Link to={'/products/' + item.productId}>{item.productName}</Link>
-                <p>
-                  {item.size} · {item.color} · Số lượng {item.quantity}
-                </p>
-                <p>{money(item.lineTotal)}</p>
-                {!item.isPurchasable && (
-                  <p role="alert">Sản phẩm không khả dụng hoặc vượt tồn kho.</p>
-                )}
-              </div>
-              <button
-                className="button outline"
-                disabled={pending}
-                onClick={async () => {
-                  setPending(true)
-                  setNotice('')
-                  try {
-                    await httpApi.removeCart(item.variantId)
-                    resource.reload()
-                  } catch (e) {
-                    setNotice(errorText(e))
-                  } finally {
-                    setPending(false)
-                  }
-                }}
-              >
-                Xóa
-              </button>
-            </article>
+            <CartLine
+              key={item.variantId}
+              productId={item.productId}
+              name={item.productName}
+              imageUrl={item.imageUrl}
+              color={item.color}
+              size={item.size}
+              unitPrice={item.unitPrice}
+              quantity={item.quantity}
+              total={item.lineTotal}
+              pending={pending}
+              selected={item.selected}
+              increaseDisabled={item.quantity >= item.availableQuantity}
+              onSelect={(selected) => void update(item.variantId, { selected })}
+              onDecrease={() => void update(item.variantId, { quantity: item.quantity - 1 })}
+              onIncrease={() => void update(item.variantId, { quantity: item.quantity + 1 })}
+              onRemove={async () => {
+                if (pending) return
+                setPending(true)
+                setNotice('')
+                try {
+                  await httpApi.removeCart(item.variantId)
+                  resource.reload()
+                } catch (e) {
+                  setNotice(errorText(e))
+                } finally {
+                  setPending(false)
+                }
+              }}
+            >
+              {item.priceChanged && <p role="status">Giá đã thay đổi kể từ lúc thêm vào giỏ.</p>}
+              {!item.isPurchasable && (
+                <p role="alert">Sản phẩm không khả dụng hoặc vượt tồn kho.</p>
+              )}
+            </CartLine>
           ))}
-          <h2>Tạm tính {money(resource.data.subtotal)}</h2>
-          <Link className="button primary" to="/checkout">
-            Chọn ưu đãi
-          </Link>
+          <div className="cart-checkout-summary">
+            <p>Đã chọn {resource.data.selectedQuantity} sản phẩm</p>
+            <p className="cart-checkout-total">
+              Tổng thanh toán <strong>{money(resource.data.selectedSubtotal)}</strong>
+            </p>
+            <Link className="button primary" to="/checkout">
+              Thanh toán
+            </Link>
+          </div>
         </>
       )}
     </div>
   )
 }
 
-export function ApiMyReviews() {
-  const resource = useApiResource<ApiReview[]>('/customers/me/reviews', true)
-  const [pending, setPending] = useState(false)
-  const [notice, setNotice] = useState('')
+function SizeSuggestion({
+  productId,
+  onSuggested,
+}: {
+  productId: string
+  onSuggested: (size: string) => void
+}) {
+  const [result, setResult] = useState<{
+      suggestedSize: string | null
+      matchType: string
+      inStock: boolean
+    }>(),
+    [pending, setPending] = useState(false),
+    [error, setError] = useState('')
   return (
-    <div className="container page">
-      <h1>Đánh giá của tôi</h1>
-      <Notice text={resource.error ?? notice} />
-      {resource.error ? (
-        <button onClick={resource.reload}>Thử lại</button>
-      ) : !resource.data ? (
-        <p role="status">Đang tải đánh giá…</p>
-      ) : (
-        <>
-          {!resource.data.length && <Empty title="Chưa có đánh giá" />}
-          {resource.data.map((item) => (
-            <article className="panel" key={item.reviewId}>
-              <Link to={'/products/' + item.productId}>{item.productName ?? 'Xem sản phẩm'}</Link>
-              <p>
-                {item.rating}/5 · {item.comment}
-              </p>
-              <small>{dateTime(item.createdAt)}</small>
-              <button
-                className="button outline"
-                disabled={pending}
-                onClick={async () => {
-                  if (!confirm('Xóa đánh giá này?')) return
-                  setPending(true)
-                  try {
-                    await httpApi.request(
-                      '/customers/me/reviews/' + item.reviewId,
-                      { method: 'DELETE' },
-                      true,
-                    )
-                    resource.reload()
-                  } catch (e) {
-                    setNotice(errorText(e))
-                  } finally {
-                    setPending(false)
-                  }
-                }}
-              >
-                Xóa đánh giá
-              </button>
-            </article>
-          ))}
-        </>
-      )}
-    </div>
+    <details className="panel">
+      <summary>Gợi ý kích thước theo chiều cao/cân nặng</summary>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (pending) return
+          const f = new FormData(e.currentTarget)
+          setPending(true)
+          setError('')
+          setResult(undefined)
+          try {
+            const suggestion = await httpApi.request<{
+              suggestedSize: string | null
+              matchType: string
+              inStock: boolean
+            }>(
+              '/products/' +
+                encodeURIComponent(productId) +
+                '/size-suggestion?' +
+                new URLSearchParams({
+                  heightCm: String(f.get('heightCm')),
+                  weightKg: String(f.get('weightKg')),
+                }),
+            )
+            setResult(suggestion)
+            if (suggestion.suggestedSize && suggestion.inStock)
+              onSuggested(suggestion.suggestedSize)
+          } catch (e) {
+            setError(errorText(e))
+          } finally {
+            setPending(false)
+          }
+        }}
+      >
+        <label>
+          Chiều cao (cm)
+          <input type="number" name="heightCm" min={80} max={250} required />
+        </label>
+        <label>
+          Cân nặng (kg)
+          <input type="number" name="weightKg" min={20} max={300} required />
+        </label>
+        <button className="button outline" disabled={pending}>
+          Gợi ý size
+        </button>
+      </form>
+      <Notice text={error} />
+      {result &&
+        (result.suggestedSize ? (
+          <p>
+            Size tham khảo: <strong>{result.suggestedSize}</strong> ·{' '}
+            {result.matchType === 'exact' ? 'Phù hợp số đo' : 'Gần nhất với số đo'} ·{' '}
+            {result.inStock ? 'Còn hàng' : 'Hết hàng'}
+          </p>
+        ) : (
+          <p>Chưa có dữ liệu gợi ý. Vui lòng xem bảng số đo bên dưới.</p>
+        ))}
+    </details>
   )
 }

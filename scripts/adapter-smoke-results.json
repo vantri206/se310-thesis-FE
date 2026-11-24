@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-24",
+  "passed": 6,
+  "checks": [
+    "Đăng ký email tùy chọn và tự gộp giỏ khách qua Vite proxy",
+    "Đổi mật khẩu khách, thay token và phục hồi phiên",
+    "CSV Bearer token, Blob và tên file từ Content-Disposition",
+    "Admin đăng nhập và lấy dashboard qua proxy",
+    "Thông báo 429 dùng Retry-After",
+    "Lỗi 409 giữ code và số lượng tồn"
+  ]
+}

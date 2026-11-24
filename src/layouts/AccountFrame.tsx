@@ -1,3 +1,4 @@
+import '../components/customer.css'
 import { NavLink, Navigate } from 'react-router-dom'
 import { dataSource } from '../api'
 import { useApiSession } from '../useApiSession'
@@ -10,7 +11,7 @@ export function AccountFrame({ title, children }: { title: string; children: Rea
   const api = dataSource === 'api'
   if (!(api ? apiSession.user : svc.currentUser())) return <Navigate to="/login" replace />
   return (
-    <div className="container page">
+    <div className="container page customer-account">
       <Breadcrumb title={title} />
       <div className="page-heading">
         <div>
@@ -19,7 +20,16 @@ export function AccountFrame({ title, children }: { title: string; children: Rea
         </div>
       </div>
       <div className="account-layout">
-        <nav className="account-nav">
+        <nav className="account-nav" aria-label="Tài khoản của tôi">
+          <div className="account-user-heading">
+            <span aria-hidden="true">
+              {(api ? apiSession.user : svc.currentUser())?.fullName?.slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <small>Xin chào,</small>
+              <strong>{(api ? apiSession.user : svc.currentUser())?.fullName}</strong>
+            </div>
+          </div>
           <NavLink to="/account/profile">Hồ sơ</NavLink>
           <NavLink to="/account/addresses">Địa chỉ</NavLink>
           <NavLink to="/account/orders">Đơn hàng</NavLink>
@@ -29,6 +39,8 @@ export function AccountFrame({ title, children }: { title: string; children: Rea
             <>
               <NavLink to="/account/vouchers">Ví voucher</NavLink>
               <NavLink to="/account/notifications">Thông báo</NavLink>
+              <NavLink to="/account/actions">Hủy / Trả hàng</NavLink>
+              <NavLink to="/account/password">Đổi mật khẩu</NavLink>
             </>
           )}
         </nav>

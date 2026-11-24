@@ -7,7 +7,13 @@ export type Category = {
   status: string
   productCount: number
 }
-export type Size = { sizeId: number; name: string; status: string; variantCount: number }
+export type Size = {
+  sizeId: number
+  name: string
+  status: string
+  variantCount: number
+  displayOrder?: number
+}
 export type Color = {
   colorId: number
   name: string
@@ -21,9 +27,15 @@ export type ChartItem = {
   waistCm: number | null
   hipCm: number | null
   lengthCm: number | null
+  heightMinCm?: number | null
+  heightMaxCm?: number | null
+  weightMinKg?: number | null
+  weightMaxKg?: number | null
+  displayOrder?: number
   notes: string
 }
 export type Chart = {
+  isDefault?: boolean
   sizeChartId: number
   name: string
   description: string
@@ -47,6 +59,10 @@ export type ProductRow = {
   totalAvailable: number
 }
 export type ProductImage = {
+  mediaId?: number
+  isPrimary?: boolean
+  focalX?: number
+  focalY?: number
   imageId?: number
   url: string
   altText: string
@@ -69,6 +85,10 @@ export type AdminVariant = {
   hasOrders: boolean
 }
 export type AdminProduct = ProductRow & {
+  materialId?: number | null
+  materialDetail?: string | null
+  occasions?: { id: number; name: string }[]
+  careInstructions?: string | null
   description: string
   material: string
   basePrice: number
@@ -77,6 +97,8 @@ export type AdminProduct = ProductRow & {
   variants: AdminVariant[]
 }
 export type InventoryRow = {
+  averageCost: number
+  stockValue: number
   variantId: number
   sku: string
   productId: number
@@ -186,6 +208,11 @@ export type AdminOrder = OrderRow & {
   canConfirmRefunded: boolean
 }
 export type Kpis = {
+  merchandiseRevenue: number
+  shippingRevenue: number
+  discountAmount: number
+  averageOrderValue: number
+  cancelledCount: number
   orderCount: number
   deliveredCount: number
   grossRevenue: number
@@ -193,7 +220,7 @@ export type Kpis = {
   netRevenue: number
   unitsSold: number
 }
-export type ReportPoint = Kpis & { period: string }
+export type ReportPoint = Kpis & { period: string; label?: string; start?: string; end?: string }
 export type LowStock = {
   variantId: number
   sku: string
@@ -204,6 +231,10 @@ export type LowStock = {
   threshold: number
 }
 export type Report = {
+  comparison?: {
+    previousRange: { from: string; to: string }
+    changePercent: Record<string, number | null>
+  }
   range: { from: string; to: string; days: number }
   kpis: Kpis
   series: ReportPoint[]

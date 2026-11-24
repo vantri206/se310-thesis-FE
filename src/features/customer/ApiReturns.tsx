@@ -7,6 +7,7 @@ import { Empty, Notice } from '../../components/feedback'
 import { dateTime, money } from '../../domain'
 import { label } from '../../lib/labels'
 import { errorText } from '../../lib/errorText'
+import { CustomerStatus, CustomerResource } from '../../components/CustomerUI'
 import type { ReturnRow, ReturnDetail, ReturnableOrder } from '../../customerTypes'
 
 export function ApiReturns() {
@@ -16,20 +17,46 @@ export function ApiReturns() {
       <Link className="button primary" to="/account/returns/new">
         Tạo yêu cầu trả hàng
       </Link>
-      <Notice text={resource.error ?? ''} />
-      {resource.error && <button onClick={resource.reload}>Thử lại</button>}
-      {!resource.data && !resource.error && <p role="status">Đang tải yêu cầu…</p>}
+      <p className="customer-page-description">
+        Theo dõi tiến trình duyệt, nhận hàng và hoàn tiền cho từng yêu cầu.
+      </p>
+      <CustomerResource
+        error={resource.error}
+        loading={!resource.data && !resource.error}
+        reload={resource.reload}
+      />
       {resource.data?.length === 0 && <Empty title="Chưa có yêu cầu trả hàng" />}
       {resource.data?.map((item) => (
-        <article className="panel" key={item.returnId}>
-          <Link to={'/account/returns/' + encodeURIComponent(item.returnCode)}>
-            {item.returnCode}
-          </Link>
+        <article className="customer-surface customer-return-card" key={item.returnId}>
+          <header>
+            <Link to={'/account/returns/' + encodeURIComponent(item.returnCode)}>
+              {item.returnCode}
+            </Link>
+            <CustomerStatus value={item.status} />
+          </header>
           <p>
-            Đơn {item.orderCode} · {label(item.status)}
+            Thuộc đơn{' '}
+            <Link
+              className="customer-inline-action"
+              to={'/account/orders/' + encodeURIComponent(item.orderCode)}
+            >
+              {item.orderCode}
+            </Link>
           </p>
-          <p>Dự kiến hoàn {money(item.estimatedRefund)}</p>
-          <small>{dateTime(item.requestedAt)}</small>
+          <p>
+            {item.itemCount} sản phẩm · Ngày gửi: {dateTime(item.requestedAt)}
+          </p>
+          <div className="customer-order-total">
+            Dự kiến hoàn <strong>{money(item.estimatedRefund)}</strong>
+          </div>
+          <div className="customer-order-actions">
+            <Link
+              className="button outline"
+              to={'/account/returns/' + encodeURIComponent(item.returnCode)}
+            >
+              Theo dõi yêu cầu
+            </Link>
+          </div>
         </article>
       ))}
     </AccountFrame>
@@ -94,7 +121,9 @@ export function ApiReturnDetail() {
       ) : !resource.data ? (
         <p role="status">Đang tải…</p>
       ) : (
-        <ReturnContents detail={resource.data} />
+        <section className="customer-surface">
+          <ReturnContents detail={resource.data} />
+        </section>
       )}
     </AccountFrame>
   )

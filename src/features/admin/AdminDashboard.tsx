@@ -23,6 +23,12 @@ import {
   ShieldPlus,
   Store,
   LogOut,
+  Layers,
+  Tags,
+  Truck,
+  ClipboardList,
+  KeyRound,
+  type LucideIcon,
 } from 'lucide-react'
 import { Modal } from '../../components/Modal'
 
@@ -31,15 +37,20 @@ const links = [
   ['products', 'Sản phẩm'],
   ['categories', 'Danh mục'],
   ['attributes', 'Size và màu'],
+  ['materials', 'Chất liệu'],
+  ['occasions', 'Công dụng'],
   ['size-charts', 'Bảng size'],
   ['inventory', 'Tồn kho'],
+  ['suppliers', 'Nhà cung cấp'],
+  ['goods-receipts', 'Phiếu nhập kho'],
   ['orders', 'Đơn hàng'],
   ['returns', 'Trả hàng'],
   ['customers', 'Khách hàng'],
   ['reviews', 'Đánh giá'],
-  ['campaigns', 'Chiến dịch'],
+  ['campaigns', 'Voucher'],
   ['reports', 'Báo cáo'],
   ['admins', 'Tạo quản trị viên'],
+  ['password', 'Đổi mật khẩu'],
 ]
 export function AdminDashboard() {
   const [collapsed, setCollapsed] = useState(false)
@@ -89,29 +100,34 @@ export function AdminDashboard() {
     )
   const current =
     links.find(([path]) => path && location.pathname.split('/')[2] === path)?.[1] ?? 'Tổng quan'
-  const icons = [
-    LayoutDashboard,
-    Package,
-    FolderTree,
-    Palette,
-    Ruler,
-    Warehouse,
-    ShoppingBag,
-    RotateCcw,
-    Users,
-    MessageSquare,
-    Megaphone,
-    ChartColumn,
-    ShieldPlus,
-  ]
+  const icons: Record<string, LucideIcon> = {
+    '': LayoutDashboard,
+    products: Package,
+    categories: FolderTree,
+    attributes: Palette,
+    materials: Layers,
+    occasions: Tags,
+    'size-charts': Ruler,
+    inventory: Warehouse,
+    suppliers: Truck,
+    'goods-receipts': ClipboardList,
+    orders: ShoppingBag,
+    returns: RotateCcw,
+    customers: Users,
+    reviews: MessageSquare,
+    campaigns: Megaphone,
+    reports: ChartColumn,
+    admins: ShieldPlus,
+    password: KeyRound,
+  }
   const navigation = (
     <>
       <Link className="brand" to="/admin">
         THEMIS<small>QUẢN TRỊ</small>
       </Link>
       <nav aria-label="Quản trị">
-        {links.map(([path, title], index) => {
-          const Icon = icons[index]
+        {links.map(([path, title]) => {
+          const Icon = icons[path]
           return (
             <NavLink
               key={path}

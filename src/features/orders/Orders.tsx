@@ -1,3 +1,4 @@
+import { ProductSnapshot } from '../../components/CustomerUI'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { dateTime, orderLabels, paymentLabels } from '../../domain'
@@ -59,14 +60,45 @@ export function Orders() {
         />
       </div>
       <div className="date-filter">
-        <label>Từ ngày <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1) }} /></label>
-        <label>Đến ngày <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => { setToDate(e.target.value); setPage(1) }} /></label>
-        {(fromDate || toDate) && <button className="text-link" onClick={() => { setFromDate(''); setToDate('') }}>Xóa ngày</button>}
+        <label>
+          Từ ngày{' '}
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value)
+              setPage(1)
+            }}
+          />
+        </label>
+        <label>
+          Đến ngày{' '}
+          <input
+            type="date"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(e) => {
+              setToDate(e.target.value)
+              setPage(1)
+            }}
+          />
+        </label>
+        {(fromDate || toDate) && (
+          <button
+            className="text-link"
+            onClick={() => {
+              setFromDate('')
+              setToDate('')
+            }}
+          >
+            Xóa ngày
+          </button>
+        )}
       </div>
       {list.length ? (
         <div className="stack">
           {list.slice((page - 1) * 10, page * 10).map((o) => (
-            <article className="order-card panel" key={o.id}>
+            <article className="order-card customer-order-card" key={o.id}>
               <div className="section-head">
                 <div>
                   <strong>{o.orderCode}</strong>
@@ -74,17 +106,9 @@ export function Orders() {
                 </div>
                 <Status value={o.status} label={orderLabels[o.status]} />
               </div>
-              <div className="order-preview">
-                {o.items.slice(0, 2).map((item) => (
-                  <div key={item.id}>
-                    <img src={item.imageUrl} alt={item.productName} />
-                    <span>
-                      {item.productName}
-                      <small>
-                        {item.size} / {item.color}
-                      </small>
-                    </span>
-                  </div>
+              <div className="customer-order-products">
+                {o.items.map((item) => (
+                  <ProductSnapshot key={item.id} item={item} />
                 ))}
               </div>
               <div className="order-foot">

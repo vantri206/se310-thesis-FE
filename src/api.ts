@@ -1,5 +1,6 @@
 import { ServiceError, type AddressInput } from './services'
 import type { Address, User, Variant } from './domain'
+import { readGuestCart, writeGuestCart } from './guestCart'
 
 type CustomerDto = {
   userId: number
@@ -20,9 +21,17 @@ type ProductDto = {
   name: string
   basePrice: number | null
   status: string | null
-  images: { imageUrl: string | null; altText: string | null }[]
+  images: {
+    imageUrl: string | null
+    altText: string | null
+    colorId?: number
+    focalX?: number
+    focalY?: number
+    srcset?: Record<string, string>
+  }[]
   variants: {
     variantId: number
+    colorId?: number
     sku: string | null
     size: string | null
     color: string | null
@@ -88,6 +97,12 @@ function logout() {
 }
 
 const fieldMessages: Record<string, string> = {
+  currentPassword: 'Mật khẩu hiện tại chưa đúng.',
+  newPassword: 'Mật khẩu mới cần ít nhất 8 ký tự, tối đa 72 byte UTF-8 và khác mật khẩu cũ.',
+  materialId: 'Chọn chất liệu hợp lệ.',
+  occasionIds: 'Chọn ít nhất một công dụng hợp lệ.',
+  reasonCode: 'Chọn lý do giảm kho.',
+  mediaId: 'Chọn ảnh đã tải lên hợp lệ.',
   fullName: 'Họ và tên là bắt buộc và tối đa 100 ký tự.',
   phone: 'Nhập số di động Việt Nam, đầu số 03, 05, 07, 08 hoặc 09.',
   email: 'Email không hợp lệ.',
@@ -150,6 +165,7 @@ const fieldMessages: Record<string, string> = {
   action: 'Thao tác không phù hợp với trạng thái hiện tại.',
 }
 
+const blobNames = new WeakMap<Blob, string>()
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -170,9 +186,29 @@ async function request<T>(
     if (options.signal?.aborted) throw error
     throw new ServiceError('NETWORK', 'Không thể kết nối máy chủ. Vui lòng thử lại.')
   }
-  if (response.ok && responseType === 'blob') return (await response.blob()) as T
-  if (response.ok)
+  if (response.ok && responseType === 'blob') {
+    const blob = await response.blob()
+    const header = response.headers.get('Content-Disposition') ?? ''
+    const encoded = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+    const plain = header.match(/filename="?([^";]+)"?/i)?.[1]
+    if (encoded || plain) {
+      try {
+        blobNames.set(blob, decodeURIComponent(encoded ?? plain!))
+      } catch {
+        blobNames.set(blob, plain ?? 'themis-report.csv')
+      }
+    }
+    return blob as T
+  }
+  if (response.ok) {
+    if (
+      options.method &&
+      options.method !== 'GET' &&
+      (/^\/cart(\/|$)/.test(path) || path === '/orders')
+    )
+      window.dispatchEvent(new Event('se310:cart-updated'))
     return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
+  }
   const problem = await response.json().catch(() => ({}))
   const fields = Object.keys(problem.errors ?? {})
   let message = fields
@@ -181,7 +217,11 @@ async function request<T>(
         ? couponMessage(problem.errors[field]?.[0])
         : (fieldMessages[field] ?? 'Vui lòng kiểm tra ' + field + '.'),
     )
-    .join(' ')
+    .join('\n')
+  const itemErrors = fields
+    .filter((field) => /^(items|images|variants)(\[|\.|$)/.test(field))
+    .flatMap((field) => problem.errors[field] ?? [])
+  if (itemErrors.length) message += '\n' + itemErrors.join('\n')
   if (response.status === 401) {
     if (sentToken && token === sentToken) logout()
     message = authenticated
@@ -191,11 +231,20 @@ async function request<T>(
     message = 'Tài khoản không có quyền truy cập.'
   } else if (response.status === 409 && path === '/auth/register') {
     message = 'Số điện thoại đã được sử dụng.'
+  } else if (response.status === 429) {
+    message =
+      'Bạn thao tác quá nhanh, thử lại sau ' +
+      (response.headers.get('Retry-After') ?? '60') +
+      ' giây.'
   }
   throw new ApiError(
     problem,
-    'HTTP_' + response.status,
-    message ||
+    problem.code ?? 'HTTP_' + response.status,
+    (problem.code === 'REVIEW_NOT_PURCHASED'
+      ? 'Bạn chỉ đánh giá được sản phẩm đã mua và đã nhận.'
+      : problem.availableQuantity != null
+        ? 'Chỉ còn ' + problem.availableQuantity + ' sản phẩm.'
+        : message) ||
       problem.message ||
       (response.status >= 500
         ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
@@ -262,9 +311,44 @@ async function authenticate(
   setToken(result.accessToken, result.expiresAt)
   publish({ user: toUser(result.user), loading: true, error: '' })
   await restoreSession()
+  if (session.user?.role === 'customer') {
+    const guest = readGuestCart()
+    if (guest.length) {
+      try {
+        const merged = await request<{ results: { status: string }[] }>(
+          '/cart/merge',
+          json('POST', {
+            items: guest.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+          }),
+          true,
+        )
+        writeGuestCart([])
+        sessionStorage.setItem(
+          'se310:cart-merge-notice',
+          merged.results?.some((i) => i.status !== 'added')
+            ? 'Đã gộp giỏ hàng. Một số sản phẩm được giảm số lượng theo tồn kho hoặc không còn khả dụng.'
+            : 'Đã gộp giỏ hàng vào tài khoản.',
+        )
+      } catch {
+        sessionStorage.setItem(
+          'se310:cart-merge-notice',
+          'Chưa gộp được giỏ hàng khách. Giỏ tạm vẫn được giữ trên trình duyệt; hãy đăng nhập lại để thử lại.',
+        )
+      }
+    }
+  }
 }
 
 export const httpApi = {
+  async changePassword(admin: boolean, currentPassword: string, newPassword: string) {
+    const result = await request<AuthDto>(
+      admin ? '/admin/me/password' : '/customers/me/password',
+      json('POST', { currentPassword, newPassword }),
+      true,
+    )
+    setToken(result.accessToken, result.expiresAt)
+    publish({ user: toUser(result.user), loading: false, error: '' })
+  },
   login: (phone: string, password: string) => authenticate('/auth/login', { phone, password }),
   register: (input: { fullName: string; phone: string; password: string; email?: string }) =>
     authenticate('/auth/register', input),
@@ -360,6 +444,8 @@ export type CustomerPage = {
   totalCount: number
 }
 export type ProductDetail = ProductDto & {
+  materialGroup?: { id: number; name: string; slug: string } | null
+  careInstructions?: string
   description: string | null
   material: string | null
   totalAvailableQuantity: number
@@ -367,6 +453,10 @@ export type ProductDetail = ProductDto & {
     name: string
     items: {
       sizeLabel: string
+      heightMinCm?: number | null
+      heightMaxCm?: number | null
+      weightMinKg?: number | null
+      weightMaxKg?: number | null
       chestCm: number
       waistCm: number
       hipCm: number
@@ -376,8 +466,12 @@ export type ProductDetail = ProductDto & {
   } | null
 }
 export type ApiCart = {
+  selectedSubtotal: number
+  selectedQuantity: number
   items: {
     variantId: number
+    selected: boolean
+    priceChanged: boolean
     productId: number
     productName: string
     imageUrl: string | null
@@ -396,6 +490,7 @@ export type ApiReview = {
   reviewId: number
   productId: number
   reviewerName?: string
+  imageUrl?: string | null
   productName?: string
   rating: number
   comment: string
@@ -408,6 +503,9 @@ export type ReviewPage = {
   pageSize: number
   totalCount: number
   averageRating: number
+  reviewCount?: number
+  ratingCounts?: Record<number, number>
+  withCommentCount?: number
 }
 
 export class ApiError extends ServiceError {
@@ -437,7 +535,7 @@ export async function downloadCsv(path: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'themis-report.csv'
+  link.download = blobNames.get(blob) ?? 'themis-report.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

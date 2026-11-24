@@ -1,0 +1,362 @@
+{
+  "date": "2026-11-24",
+  "browser": "Edge headless",
+  "stats": {
+    "startTime": "2026-11-24T03:16:45.070Z",
+    "duration": 112090.34300000001,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "checkedRouteViews": 64,
+  "tests": [
+    {
+      "title": "catalog: navigation, restored filters, currency, mobile layout",
+      "status": "passed",
+      "durationMs": 2570,
+      "annotations": []
+    },
+    {
+      "title": "admin: live inventory, color swatches, chart rows, campaign select-all",
+      "status": "passed",
+      "durationMs": 4268,
+      "annotations": []
+    },
+    {
+      "title": "all customer account pages render desktop/mobile without runtime errors or overflow",
+      "status": "passed",
+      "durationMs": 22346,
+      "annotations": [
+        {
+          "type": "checked-route",
+          "description": "/account/profile 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/addresses 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/orders 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/orders/actions 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/actions 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/returns 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/returns/new 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/reviews 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/notifications 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/vouchers 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/password 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/profile 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/addresses 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/orders 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/orders/actions 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/actions 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/returns 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/returns/new 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/reviews 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/notifications 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/vouchers 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/account/password 390px"
+        }
+      ]
+    },
+    {
+      "title": "all admin routes render desktop/mobile and list requests succeed",
+      "status": "passed",
+      "durationMs": 40582,
+      "annotations": [
+        {
+          "type": "checked-route",
+          "description": "/admin/ 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/reports 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/products 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/products/new 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/categories 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/attributes 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/materials 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/occasions 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/size-charts 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/inventory 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/suppliers 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/goods-receipts 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/goods-receipts/new 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/orders 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/returns 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/customers 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/reviews 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/campaigns 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/campaigns/new 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/admins 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/password 1440px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/ 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/reports 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/products 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/products/new 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/categories 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/attributes 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/materials 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/occasions 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/size-charts 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/inventory 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/suppliers 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/goods-receipts 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/goods-receipts/new 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/orders 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/returns 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/customers 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/reviews 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/campaigns 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/campaigns/new 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/admins 390px"
+        },
+        {
+          "type": "checked-route",
+          "description": "/admin/password 390px"
+        }
+      ]
+    },
+    {
+      "title": "customer profile, cascading address CRUD, wallet tabs and mark notifications read",
+      "status": "passed",
+      "durationMs": 5736,
+      "annotations": []
+    },
+    {
+      "title": "guest cart merges after UI registration, guards and unknown pages behave correctly",
+      "status": "passed",
+      "durationMs": 3584,
+      "annotations": []
+    },
+    {
+      "title": "admin finds, locks/unlocks QA customer and material CRUD works",
+      "status": "passed",
+      "durationMs": 2738,
+      "annotations": []
+    },
+    {
+      "title": "purchase, payment, delivery, keyboard stars, return and refund through UI",
+      "status": "passed",
+      "durationMs": 8099,
+      "annotations": []
+    },
+    {
+      "title": "admin product image create and cross-tab price synchronization",
+      "status": "passed",
+      "durationMs": 4749,
+      "annotations": []
+    },
+    {
+      "title": "admin campaign pause and resume, reports CSV and receipt print PDF",
+      "status": "passed",
+      "durationMs": 2993,
+      "annotations": []
+    },
+    {
+      "title": "isolated QA admin password rotation keeps the session usable",
+      "status": "passed",
+      "durationMs": 3540,
+      "annotations": []
+    },
+    {
+      "title": "bank-transfer fallback and admin payment confirmation on an isolated order",
+      "status": "passed",
+      "durationMs": 2910,
+      "annotations": []
+    },
+    {
+      "title": "goods receipt UI creates and completes stock, concurrent completion applies once",
+      "status": "passed",
+      "durationMs": 1744,
+      "annotations": []
+    },
+    {
+      "title": "responsive uploaded image actually loads a srcset candidate on mobile",
+      "status": "passed",
+      "durationMs": 662,
+      "annotations": [
+        {
+          "type": "loaded-image",
+          "description": "{\"src\":\"http://127.0.0.1:5180/api/media/69aae8d2192c46d7a8345c173a1cbed3-w400.webp\",\"srcset\":\"/api/media/69aae8d2192c46d7a8345c173a1cbed3-w400.webp 400w, /api/media/69aae8d2192c46d7a8345c173a1cbed3-w800.webp 800w\",\"width\":390}"
+        }
+      ]
+    }
+  ]
+}

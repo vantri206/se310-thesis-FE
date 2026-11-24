@@ -4,8 +4,9 @@ import { adminSend, queryString } from '../../adminApi'
 import type { ApiPage } from '../../customerTypes'
 import type { InventoryRow, Movement } from '../../adminTypes'
 import { AdminModal as Modal } from './shared'
-import { dateTime } from '../../domain'
-import { label, options } from '../../lib/labels'
+import { dateTime, money } from '../../domain'
+import { Link } from 'react-router-dom'
+import { label } from '../../lib/labels'
 import { AdminForm, DataTable, Filters, Pager, ResourceState, StatusSelect } from './shared'
 
 export function AdminInventory() {
@@ -19,7 +20,11 @@ export function AdminInventory() {
   return (
     <>
       <h1>Tồn kho</h1>
+      <Link className="button primary" to="/admin/goods-receipts/new">
+        Nhập hàng tăng tồn kho
+      </Link>
       <Filters
+        live
         query={query}
         onSearch={(form) => {
           setPage(1)
@@ -76,6 +81,8 @@ export function AdminInventory() {
                 ),
               },
               { label: 'Ngưỡng', render: (row) => row.lowStockThreshold },
+              { label: 'Giá vốn bình quân', render: (row) => money(row.averageCost ?? 0) },
+              { label: 'Giá trị tồn', render: (row) => money(row.stockValue ?? 0) },
               {
                 label: 'Thao tác',
                 render: (row) => (
@@ -116,7 +123,16 @@ export function AdminInventory() {
                       },
                     ]
                   : [
-                      { name: 'type', label: 'Loại', options: options(['increase', 'decrease']) },
+                      {
+                        name: 'reasonCode',
+                        label: 'Lý do giảm kho',
+                        options: [
+                          { value: 'damaged', label: 'Hư hỏng' },
+                          { value: 'lost', label: 'Thất lạc' },
+                          { value: 'stocktake', label: 'Kiểm kê' },
+                          { value: 'other', label: 'Khác' },
+                        ],
+                      },
                       {
                         name: 'quantity',
                         label: 'Số lượng',
@@ -136,7 +152,7 @@ export function AdminInventory() {
               }
               initial={{
                 lowStockThreshold: String(selected.row.lowStockThreshold),
-                type: 'increase',
+                reasonCode: 'damaged',
               }}
               onSave={async (values) => {
                 await adminSend(
@@ -147,7 +163,8 @@ export function AdminInventory() {
                   selected.tab === 'threshold'
                     ? { lowStockThreshold: Number(values.lowStockThreshold) }
                     : {
-                        type: values.type,
+                        type: 'decrease',
+                        reasonCode: values.reasonCode,
                         quantity: Number(values.quantity),
                         reason: values.reason,
                       },

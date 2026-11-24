@@ -138,14 +138,26 @@ Không chạy lại 04-seed-demo-data.js trên dữ liệu đang sử dụng đ�
 - Mock đã kiểm tra catalog, đăng nhập, đăng xuất. Chế độ API hiển thị lỗi khi request thất bại.
 - Các thao tác chưa đánh dấu UI trong bảng mới xác minh bằng HTTP/adapter. Chưa bao phủ mọi tổ hợp validation, chuyển trạng thái hoặc cạnh tranh đồng thời.
 
-### Phần BE vẫn thiếu trên nhánh đã đối chiếu
+### Cập nhật tích hợp ngày 24/11/2026
 
-Các mục này cũng được liệt kê trong Phần C của feat-voucher-admin-dashboard_TODO.md phía BE:
+BE main đã có catalog công khai, danh mục động, PATCH giỏ hàng, gộp giỏ, đơn hàng khách, đặt hàng, reviewable-items, đổi mật khẩu, chất liệu/công dụng, nhà cung cấp và phiếu nhập. Các ghi chú thiếu API trước đây không còn áp dụng cho những endpoint này.
 
-- POST /api/checkout/quote và POST /api/orders để tạo đơn. Checkout hiện chọn/áp ưu đãi và hiển thị tổng tiền, chưa có thao tác đặt đơn.
-- GET /api/customers/me/orders, /{code} và POST /{code}/cancel. Khách có thể nhập mã đơn tại trang tạo trả hàng.
-- PUT /api/cart/items/{variantId} để đổi số lượng tuyệt đối, API gộp giỏ khách vãng lai.
-- GET /api/categories và GET /api/products công khai có bộ lọc/phân trang. Tìm kiếm dùng name bắt buộc và danh mục theo seed 1–4.
-- API reviewable-items, đánh giá gắn với đơn đã giao và cá nhân hóa.
+FE đã khôi phục bố cục bộ lọc catalog, tách màu/size, chọn sao, bổ sung ảnh khi tạo sản phẩm, bảng size từng dòng, chọn tất cả danh mục chiến dịch, format tiền và làm mới catalog sau thao tác admin. Đã bổ sung các màn đặt hàng/đơn khách, đổi mật khẩu, chất liệu/công dụng và nhập hàng theo hợp đồng BE mới.
 
-Size/màu chưa có endpoint DELETE, FE hỗ trợ tạo/sửa/ẩn theo hợp đồng. Xóa danh mục/bảng size bị vô hiệu hóa khi productCount > 0, xóa biến thể bị vô hiệu hóa khi hasOrders.
+- Demo đang mở ở http://127.0.0.1:5175 (cổng 5173 bị chiếm nhưng không phản hồi khi kiểm tra). Khi tự chạy lại: `npm run dev -- --host 127.0.0.1 --port 5175 --strictPort`.
+- Kết quả mới: lint/build qua; 58 bước smoke HTTP qua; 6 nhóm kiểm thử adapter qua Vite proxy qua.
+- Hướng dẫn nghiệm thu và phần chưa xác minh: [INTEGRATION_CHECKLIST.md](INTEGRATION_CHECKLIST.md).
+- Chạy lại smoke API: `node scripts/integration-smoke.mjs`; đổi môi trường bằng `API_BASE_URL` (mặc định http://localhost:8082/api).
+- Chạy adapter: `node scripts/adapter-smoke.mjs` (tự mở Vite tại 5174 rồi đóng). Cần cấu hình proxy đúng trong .env.local.
+- Script tạo dữ liệu QA riêng; sản phẩm/danh mục/NCC QA được ẩn sau test. Phiếu nhập đã hoàn tất, đơn QA đã hủy và lịch sử vẫn được giữ để đối chiếu. Adapter tạo tài khoản QA, không đổi mật khẩu tài khoản demo.
+- BE còn thay đổi local Program.cs cho GET /api/auth/me; cần đưa thay đổi này cùng FE khi chia sẻ cho team. Chưa tự commit.
+
+### Xác minh UI tiếp ngày 24/11/2026
+
+Đã bổ sung Playwright (Edge headless), chạy 9/9 tests qua: catalog/mobile, màu-size/ảnh, giỏ-checkout-đơn-giao hàng-review-trả hàng-hoàn tiền, admin ảnh/two-tab sync, chiến dịch, CSV/PDF, đổi mật khẩu admin QA, nhập kho đồng thời và srcset mobile. Xem checklist để biết phạm vi chi tiết và giới hạn thiết bị thật.
+
+Chạy `npm run test:e2e` với BE tích hợp :8082; test tự mở FE :5180 và dùng dữ liệu QA riêng. Báo cáo `playwright-report/index.html`, ảnh/PDF trong `test-results` (được Git bỏ qua). Chuyển khoản checkout chỉ bật khi BE có cấu hình ngân hàng; hiện dùng COD để demo. BE đã build lại với bản in responsive.
+
+### Lượt rà soát UI toàn bộ tiếp theo
+
+Đã chạy lại 14/14 tests qua, gồm 64 lượt mở trang desktop/mobile (11 đường dẫn khách và 21 admin), cùng các luồng nghiệp vụ. Mở rộng test tại tests/e2e/screens.spec.ts cho hồ sơ, địa chỉ, thông báo/voucher, đăng ký/gộp giỏ, phân quyền, khóa/mở khách và CRUD chất liệu. Đã sửa thiếu menu tài khoản ở Đánh giá của tôi và Đổi mật khẩu khách. Báo cáo mới: scripts/ui-verification-results.json và INTEGRATION_CHECKLIST.md.

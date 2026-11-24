@@ -3,26 +3,47 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { demoPolicy, money } from '../domain'
-import { categories } from '../seed'
-import { dataSource } from '../api'
+import { categories as demoCategories } from '../seed'
+import { useApiResource } from '../useApiResource'
+import { dataSource, type ApiCart } from '../api'
 import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
+import { useGuestCart } from '../guestCart'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   svc.useDemoState()
   const apiSession = useApiSession()
   const api = dataSource === 'api'
+  const guest = useGuestCart()
+  const policies = useApiResource<typeof demoPolicy>('/storefront/policies', false, api)
+  const policy = policies.data ?? demoPolicy
+  const cart = useApiResource<ApiCart>('/cart', true, api && apiSession.user?.role === 'customer')
+  const categoryResource = useApiResource<{ categoryId: number; name: string; slug: string }[]>(
+    '/categories',
+    false,
+    api,
+  )
+  const categories = api
+    ? (categoryResource.data ?? []).map((item) => ({
+        id: String(item.categoryId),
+        name: item.name,
+      }))
+    : demoCategories
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState('')
   const [mobileSearch, setMobileSearch] = useState(false)
   const user = api ? apiSession.user : svc.currentUser()
-  const cartCount = api ? 0 : svc.getCart().items.reduce((n, x) => n + x.quantity, 0)
+  const cartCount = api
+    ? apiSession.user
+      ? (cart.data?.totalQuantity ?? 0)
+      : guest.reduce((sum, i) => sum + i.quantity, 0)
+    : svc.getCart().items.reduce((n, x) => n + x.quantity, 0)
   return (
     <>
       <div className="announcement-bar">
-        <span>Miễn phí vận chuyển cho đơn từ {money(demoPolicy.freeShippingThreshold)}</span>
-        <span>Đổi trả trong {demoPolicy.returnWindowDays} ngày</span>
+        <span>Miễn phí vận chuyển cho đơn từ {money(policy.freeShippingThreshold)}</span>
+        <span>Đổi trả trong {policy.returnWindowDays} ngày</span>
       </div>
       <header className="header">
         <div className="container header-inner">
@@ -68,7 +89,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link aria-label="Giỏ hàng" className="cart-link" to="/cart">
               <ShoppingBag />
               <span>Giỏ hàng</span>
-              {!api && <b>{cartCount}</b>}
+              <b>{cartCount}</b>
             </Link>
             <button className="menu-toggle" aria-label="Mở menu" onClick={() => setMenu(!menu)}>
               {menu ? <X /> : <Menu />}
@@ -80,11 +101,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             TẤT CẢ
           </Link>
           {categories.map((c) => (
-            <Link
-              key={c.id}
-              to={`/products?category=${api ? c.id.slice(3) : c.id}`}
-              onClick={() => setMenu(false)}
-            >
+            <Link key={c.id} to={`/products?category=${c.id}`} onClick={() => setMenu(false)}>
               {c.name.toLocaleUpperCase('vi')}
             </Link>
           ))}

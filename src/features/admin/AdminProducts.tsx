@@ -1,3 +1,4 @@
+import { NewProductMedia } from './NewProductMedia'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { adminSend, adminUpload, queryString } from '../../adminApi'
@@ -91,10 +92,24 @@ export function AdminProducts() {
 }
 export function AdminProductEditor() {
   const { id } = useParams()
+  const [newImages, setNewImages] = useState<ProductImage[]>([])
+  const [uploading, setUploading] = useState(false)
+  const [occasionSelection, setOccasionSelection] = useState<{
+    productId?: number
+    ids: number[]
+  }>()
+  const materials = useApiResource<{ id: number; name: string }[]>('/admin/materials', true)
+  const occasions = useApiResource<{ id: number; name: string }[]>('/admin/occasions', true)
   const resource = useApiResource<AdminProduct>('/admin/products/' + (id ?? '0'), true, !!id)
   const categories = useApiResource<Category[]>('/admin/categories', true)
   const charts = useApiResource<Chart[]>('/admin/size-charts', true)
   const navigate = useNavigate()
+  const occasionIds =
+    occasionSelection && occasionSelection.productId === resource.data?.productId
+      ? occasionSelection.ids
+      : (resource.data?.occasions?.map((item) => item.id) ?? [])
+  const setOccasionIds = (ids: number[]) =>
+    setOccasionSelection({ productId: resource.data?.productId, ids })
   if (id && !resource.data)
     return (
       <ResourceState error={resource.error} loading={!resource.error} reload={resource.reload} />
@@ -124,7 +139,16 @@ export function AdminProductEditor() {
       ],
     },
     { name: 'description', label: 'Mô tả', type: 'textarea' },
-    { name: 'material', label: 'Chất liệu', max: 150 },
+    {
+      name: 'materialId',
+      label: 'Chất liệu',
+      options: [
+        { value: '', label: 'Chọn chất liệu' },
+        ...(materials.data ?? []).map((item) => ({ value: item.id, label: item.name })),
+      ],
+    },
+    { name: 'materialDetail', label: 'Chi tiết chất liệu', max: 150 },
+    { name: 'careInstructions', label: 'Hướng dẫn bảo quản', type: 'textarea', max: 1000 },
     { name: 'basePrice', label: 'Giá cơ bản', type: 'number', required: true, min: 1 },
     {
       name: 'sizeChartId',
@@ -139,6 +163,7 @@ export function AdminProductEditor() {
     <>
       <Link to="/admin/products">Về danh sách</Link>
       <h1>{product ? 'Sửa sản phẩm' : 'Tạo sản phẩm'}</h1>
+      <Notice text={materials.error ?? occasions.error ?? ''} />
       <AdminForm
         key={product?.productId ?? 'new'}
         fields={fields}
@@ -147,13 +172,18 @@ export function AdminProductEditor() {
           slug: product?.slug ?? '',
           categoryId: String(product?.categoryId ?? ''),
           description: product?.description ?? '',
-          material: product?.material ?? '',
+          materialId: String(product?.materialId ?? ''),
+          materialDetail: product?.materialDetail ?? product?.material ?? '',
+          careInstructions: product?.careInstructions ?? '',
           basePrice: String(product?.basePrice ?? ''),
           sizeChartId: String(product?.sizeChartId ?? 0),
         }}
         onSave={async (values) => {
+          if (uploading) throw Error('Vui lòng đợi upload ảnh hoàn tất.')
           const payload = {
             ...values,
+            materialId: values.materialId ? Number(values.materialId) : null,
+            occasionIds,
             categoryId: Number(values.categoryId),
             basePrice: Number(values.basePrice),
             sizeChartId: Number(values.sizeChartId),
@@ -166,23 +196,47 @@ export function AdminProductEditor() {
               ...payload,
               sizeChartId: Number(values.sizeChartId) || null,
               status: 'draft',
-              images: [],
+              images: newImages,
               variants: [],
             })
             navigate('/admin/products/' + created.productId + '/edit')
           }
         }}
-      />
+      >
+        <fieldset className="admin-product-occasions">
+          <legend>Công dụng</legend>
+          <p className="admin-form-help">Chọn các nhu cầu sử dụng phù hợp với sản phẩm.</p>
+          {occasions.data?.map((item) => (
+            <label key={item.id} className="inline-check">
+              <input
+                type="checkbox"
+                checked={occasionIds.includes(item.id)}
+                onChange={(e) =>
+                  setOccasionIds(
+                    e.target.checked
+                      ? [...occasionIds, item.id]
+                      : occasionIds.filter((id) => id !== item.id),
+                  )
+                }
+              />
+              {item.name}
+            </label>
+          ))}
+        </fieldset>
+        {!product && (
+          <NewProductMedia images={newImages} onChange={setNewImages} onBusy={setUploading} />
+        )}
+      </AdminForm>
       {product && (
         <>
           <ProductStatus product={product} reload={resource.reload} />
-          <ImageEditor
-            key={'images' + product.productId}
+          <Variants
+            key={'variants' + product.productId}
             product={product}
             reload={resource.reload}
           />
-          <Variants
-            key={'variants' + product.productId}
+          <ImageEditor
+            key={'images' + product.productId}
             product={product}
             reload={resource.reload}
           />
@@ -207,9 +261,11 @@ function ProductStatus({ product, reload }: { product: AdminProduct; reload: () 
   )
 }
 function ImageEditor({ product, reload }: { product: AdminProduct; reload: () => void }) {
+  const colors = useApiResource<Color[]>('/admin/colors', true)
   const [images, setImages] = useState<ProductImage[]>(product.images)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [warnings, setWarnings] = useState<string[]>([])
   const save = async () => {
     if (pending) return
     setPending(true)
@@ -226,9 +282,15 @@ function ImageEditor({ product, reload }: { product: AdminProduct; reload: () =>
     }
   }
   return (
-    <section className="panel">
+    <section className="panel admin-product-media">
       <h2>Ảnh sản phẩm</h2>
+      <p className="admin-form-help">
+        Chọn ảnh chính, màu tương ứng và lưu danh sách sau khi chỉnh sửa.
+      </p>
       <Notice text={error} />
+      {warnings.map((w, i) => (
+        <p key={i}>{w}</p>
+      ))}
       <div className="admin-editor-images">
         {images.map((image, index) => (
           <div key={index}>
@@ -245,6 +307,61 @@ function ImageEditor({ product, reload }: { product: AdminProduct; reload: () =>
                 }
               />
             </label>
+            <label>
+              Màu sắc
+              <select
+                disabled={pending}
+                value={image.colorId ?? ''}
+                onChange={(e) =>
+                  setImages(
+                    images.map((row, i) =>
+                      i === index
+                        ? { ...row, colorId: e.target.value ? Number(e.target.value) : null }
+                        : row,
+                    ),
+                  )
+                }
+              >
+                <option value="">Tất cả màu</option>
+                {colors.data?.map((c) => (
+                  <option key={c.colorId} value={c.colorId}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="primaryImage"
+                checked={image.isPrimary ?? index === 0}
+                disabled={pending}
+                onChange={() =>
+                  setImages(images.map((row, i) => ({ ...row, isPrimary: i === index })))
+                }
+              />
+              Ảnh chính
+            </label>
+            {(['focalX', 'focalY'] as const).map((axis) => (
+              <label key={axis}>
+                {axis === 'focalX' ? 'Điểm lấy nét ngang' : 'Điểm lấy nét dọc'}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step="0.01"
+                  disabled={pending}
+                  value={image[axis] ?? 0.5}
+                  onChange={(e) =>
+                    setImages(
+                      images.map((row, i) =>
+                        i === index ? { ...row, [axis]: Number(e.target.value) } : row,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            ))}
             <label>
               Mô tả ảnh
               <input
@@ -278,31 +395,46 @@ function ImageEditor({ product, reload }: { product: AdminProduct; reload: () =>
           </div>
         ))}
       </div>
-      <label>
-        Upload ảnh (JPEG, PNG, WebP, tối đa 5 MB)
+      <label className="admin-upload-zone">
+        <strong>Thêm ảnh sản phẩm</strong>
+        <span>Chọn nhiều ảnh JPEG, PNG hoặc WebP, tối đa 20 MB mỗi ảnh.</span>
         <input
           type="file"
+          multiple
           accept="image/jpeg,image/png,image/webp"
           disabled={pending}
           onChange={async (e) => {
             const input = e.currentTarget
-            const file = input.files?.[0]
-            if (!file) return
+            const files = Array.from(input.files ?? [])
+            if (!files.length) return
             setPending(true)
             setError('')
-            try {
-              if (file.size > 5 * 1024 * 1024) throw Error('Ảnh vượt 5 MB.')
-              const uploaded = await adminUpload(file)
-              setImages((rows) => [
-                ...rows,
-                { url: uploaded.url, altText: product.name, colorId: null, sortOrder: rows.length },
-              ])
-            } catch (e) {
-              setError(errorText(e))
-            } finally {
-              input.value = ''
-              setPending(false)
+            const errors: string[] = []
+            const notes: string[] = []
+            for (const file of files) {
+              try {
+                if (file.size > 20 * 1024 * 1024) throw Error('Ảnh vượt 20 MB.')
+                const uploaded = await adminUpload(file)
+                notes.push(...(uploaded.warnings ?? []))
+                setImages((rows) => [
+                  ...rows,
+                  {
+                    isPrimary: rows.length === 0,
+                    url: uploaded.url,
+                    mediaId: uploaded.mediaId,
+                    altText: product.name,
+                    colorId: null,
+                    sortOrder: rows.length,
+                  },
+                ])
+              } catch (e) {
+                errors.push(file.name + ': ' + errorText(e))
+              }
             }
+            setError(errors.join('\n'))
+            setWarnings(notes)
+            input.value = ''
+            setPending(false)
           }}
         />
       </label>
@@ -351,10 +483,14 @@ function Variants({ product, reload }: { product: AdminProduct; reload: () => vo
             required: true,
             options: [
               { value: '', label: 'Chọn màu' },
-              ...(colors.data ?? []).map((row) => ({ value: row.colorId, label: row.name })),
+              ...(colors.data ?? []).map((row) => ({
+                value: row.colorId,
+                label: row.name,
+                hexCode: row.hexCode,
+              })),
             ],
           },
-          { name: 'initialOnHand', label: 'Tồn ban đầu', type: 'number' as const, min: 0 },
+
           { name: 'lowStockThreshold', label: 'Ngưỡng cảnh báo', type: 'number' as const, min: 0 },
         ]
       : []),
@@ -448,7 +584,7 @@ function Variants({ product, reload }: { product: AdminProduct; reload: () => vo
                       price: Number(values.price),
                       sizeId: Number(values.sizeId),
                       colorId: Number(values.colorId),
-                      initialOnHand: Number(values.initialOnHand),
+                      initialOnHand: 0,
                       lowStockThreshold: Number(values.lowStockThreshold),
                     },
               )

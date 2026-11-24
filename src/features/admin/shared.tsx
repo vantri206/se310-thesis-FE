@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../components/MoneyInput'
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AdminFeedbackContext, PendingContext } from './adminContext'
 import { Modal } from '../../components/Modal'
@@ -64,7 +65,7 @@ export type Field = {
   min?: number
   max?: number
   step?: string
-  options?: { value: string | number; label: string }[]
+  options?: { value: string | number; label: string; hexCode?: string }[]
   disabled?: boolean
   placeholder?: string
   helper?: string
@@ -101,6 +102,19 @@ export function Fields({
                 </option>
               ))}
             </select>
+          ) : field.type === 'number' &&
+            (/price|cost|amount|spent/i.test(field.name) ||
+              (field.name === 'discountValue' && values.discountType === 'fixed')) ? (
+            <MoneyInput
+              name={field.name}
+              min={field.min}
+              max={field.max}
+              value={values[field.name] ?? ''}
+              required={field.required}
+              disabled={field.disabled}
+              placeholder={field.placeholder}
+              onChange={(value) => onChange(field.name, value)}
+            />
           ) : field.type === 'textarea' ? (
             <textarea
               placeholder={field.placeholder}
@@ -133,6 +147,34 @@ export function Fields({
               onChange={(e) => onChange(field.name, e.target.value)}
             />
           )}
+          {field.options?.some((option) => option.hexCode) && (
+            <span className="admin-color-options">
+              {field.options
+                .filter((option) => option.hexCode)
+                .map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-label={option.label}
+                    aria-pressed={values[field.name] === String(option.value)}
+                    disabled={field.disabled}
+                    title={option.label}
+                    style={{ background: option.hexCode }}
+                    onClick={() => onChange(field.name, String(option.value))}
+                  />
+                ))}
+            </span>
+          )}
+          {field.name === 'hexCode' && (
+            <input
+              type="color"
+              aria-label="Chọn màu trực quan"
+              value={
+                /^#[0-9a-f]{6}$/i.test(values[field.name] ?? '') ? values[field.name] : '#000000'
+              }
+              onChange={(event) => onChange(field.name, event.target.value)}
+            />
+          )}
           {field.helper && <small>{field.helper}</small>}
         </label>
       ))}
@@ -146,11 +188,15 @@ export function AdminForm({
   onSave,
   submit = 'Lưu',
   children,
+  onDirtyChange,
+  onPendingChange,
 }: {
   fields: Field[] | ((values: Record<string, string>) => Field[])
   initial?: Record<string, string>
   onSave: (values: Record<string, string>) => Promise<void>
   submit?: string
+  onDirtyChange?: (dirty: boolean) => void
+  onPendingChange?: (pending: boolean) => void
   children?: ReactNode | ((values: Record<string, string>) => ReactNode)
 }) {
   const [values, setValues] = useState(initial)
@@ -164,11 +210,26 @@ export function AdminForm({
   return (
     <form
       className="panel admin-edit-form"
+      onInputCapture={(event) => {
+        const input = event.target
+        if (input instanceof HTMLInputElement && input.type === 'number') {
+          const normalized = input.value.replace(/^(-?)0+(?=\d)/, '$1')
+          if (normalized !== input.value) {
+            // Use the native setter so React still receives the changed value.
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+              input,
+              normalized,
+            )
+          }
+        }
+      }}
+      onChangeCapture={() => onDirtyChange?.(true)}
       onSubmit={async (e) => {
         e.preventDefault()
         if (saving.current) return
         saving.current = true
         setModalPending(true)
+        onPendingChange?.(true)
         setSuccess('')
         setPending(true)
         setError('')
@@ -184,6 +245,7 @@ export function AdminForm({
         } finally {
           saving.current = false
           setModalPending(false)
+          onPendingChange?.(false)
           setPending(false)
         }
       }}
@@ -331,17 +393,21 @@ export function Pager({
   )
 }
 export function Filters({
+  live = true,
   children,
   onSearch,
   query,
 }: {
   query?: string
+  live?: boolean
   children: ReactNode
   onSearch: (form: FormData) => void
 }) {
   const [applied, setApplied] = useState<string[]>([])
   const [error, setError] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(searchTimer.current), [])
   useEffect(() => {
     const form = formRef.current
     if (!form || query === undefined) return
@@ -361,6 +427,14 @@ export function Filters({
     <form
       ref={formRef}
       className="panel admin-filters"
+      onChange={(event) => {
+        if (!live) return
+        clearTimeout(searchTimer.current)
+        const form = event.currentTarget
+        const delay =
+          event.target instanceof HTMLInputElement && event.target.type === 'text' ? 350 : 0
+        searchTimer.current = setTimeout(() => form.requestSubmit(), delay)
+      }}
       onSubmit={(e) => {
         e.preventDefault()
         const form = new FormData(e.currentTarget)
@@ -381,7 +455,7 @@ export function Filters({
     >
       {children}
       <div className="admin-filter-actions">
-        <button className="button primary">Áp dụng</button>
+        {!live && <button className="button primary">Áp dụng</button>}
         <button
           type="button"
           className="button outline"

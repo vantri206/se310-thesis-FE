@@ -1815,3 +1815,103 @@ th {
     font-size: 15px;
   }
 }
+@media (max-width: 400px) {
+  .header-inner {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .header-inner .brand {
+    font-size: 20px;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+  .header-actions svg {
+    width: 20px;
+    height: 20px;
+  }
+  .header-actions > a {
+    gap: 4px;
+  }
+}
+
+.product-size-chart {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.product-size-chart table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+}
+.product-size-chart th,
+.product-size-chart td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e4e2de;
+  white-space: nowrap;
+}
+.product-size-chart th {
+  background: #f7f6f3;
+  font-weight: 600;
+}
+
+/* Keep purchase controls readable for long accessory sizes. */
+.size-options button {
+  width: auto;
+  min-width: 48px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.buy-panel > form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.buy-panel > form > .button {
+  justify-self: start;
+}
+.checkout-grid {
+  align-items: start;
+}
+.checkout-grid > section {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.checkout-page .panel {
+  margin: 0;
+}
+.checkout-page aside > form {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0 12px;
+}
+.checkout-page aside > form label {
+  display: grid;
+  gap: 8px;
+}
+.checkout-page aside > form p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.checkout-vouchers {
+  display: grid;
+  gap: 10px;
+  max-height: 410px;
+  overflow-y: auto;
+  margin-top: 16px;
+}
+.checkout-vouchers .panel {
+  padding: 14px;
+}
+.checkout-vouchers p {
+  margin: 8px 0;
+}
+
+.breadcrumb > a {
+  flex: none;
+  white-space: nowrap;
+}

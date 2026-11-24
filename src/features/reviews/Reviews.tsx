@@ -3,117 +3,100 @@ import { dateTime } from '../../domain'
 import { products } from '../../seed'
 import * as svc from '../../services'
 import { Modal } from '../../components/Modal'
-import { Notice, Empty, Status } from '../../components/feedback'
+import { Empty } from '../../components/feedback'
 import { AccountFrame } from '../../layouts/AccountFrame'
-import { errorText } from '../../lib/errorText'
+import { ProductSnapshot, CustomerStatus } from '../../components/CustomerUI'
+import { RatingStars } from '../../components/RatingStars'
+import { ReviewComposer } from './ReviewComposer'
 
 export function Reviews() {
   svc.useDemoState()
-  const eligible = svc.reviewableItems()
-  const sent = svc.myReviews()
-  const [tab, setTab] = useState<'eligible' | 'sent'>('eligible')
-  const [target, setTarget] = useState<string | null>(null)
-  const [rating, setRating] = useState(5)
-  const [comment, setComment] = useState('')
-  const [notice, setNotice] = useState('')
+  const eligible = svc.reviewableItems(),
+    sent = svc.myReviews()
+  const [tab, setTab] = useState<'eligible' | 'sent'>('eligible'),
+    [target, setTarget] = useState<string | null>(null),
+    [notice, setNotice] = useState('')
+  const selected = eligible.find(({ item }) => item.id === target)
   return (
-    <AccountFrame title="Đánh giá sản phẩm">
-      <div className="tabs">
-        <button className={tab === 'eligible' ? 'active' : ''} onClick={() => setTab('eligible')}>
-          Chưa đánh giá ({eligible.length})
+    <AccountFrame title="Đánh giá của tôi">
+      <p className="customer-page-description">
+        Chia sẻ trải nghiệm về những sản phẩm đã nhận, từ chất vải đến phom dáng và kích thước.
+      </p>
+      <div className="customer-tabs" role="group" aria-label="Danh sách đánh giá">
+        <button aria-pressed={tab === 'eligible'} onClick={() => setTab('eligible')}>
+          Chưa đánh giá <span>{eligible.length}</span>
         </button>
-        <button className={tab === 'sent' ? 'active' : ''} onClick={() => setTab('sent')}>
-          Đã gửi ({sent.length})
+        <button aria-pressed={tab === 'sent'} onClick={() => setTab('sent')}>
+          Đã đánh giá <span>{sent.length}</span>
         </button>
       </div>
+      {notice && (
+        <p className="customer-success" role="status">
+          {notice}
+        </p>
+      )}
       {tab === 'eligible' ? (
         eligible.length ? (
-          <div className="stack">
-            {eligible.map(({ order, item }) => (
-              <div className="panel review-eligible" key={item.id}>
-                <img src={item.imageUrl} alt={item.productName} />
-                <div>
-                  <strong>{item.productName}</strong>
-                  <small>
-                    Đơn {order.orderCode} · {dateTime(order.deliveredAt)}
-                  </small>
-                </div>
-                <button
-                  className="button outline"
-                  onClick={() => {
-                    setTarget(item.id)
-                    setRating(5)
-                    setComment('')
-                  }}
-                >
-                  Đánh giá
+          eligible.map(({ order, item }) => (
+            <article className="customer-surface review-eligible-card" key={item.id}>
+              <header>
+                <strong>Đơn {order.orderCode}</strong>
+                <small>{dateTime(order.deliveredAt)}</small>
+              </header>
+              <ProductSnapshot item={{ ...item, productName: item.productName }} />
+              <footer>
+                <span className="muted">Bạn chưa đánh giá sản phẩm này</span>
+                <button className="button primary" onClick={() => setTarget(item.id)}>
+                  Viết đánh giá
                 </button>
-              </div>
-            ))}
-          </div>
+              </footer>
+            </article>
+          ))
         ) : (
           <Empty title="Không có sản phẩm cần đánh giá" to="/account/orders" cta="Xem đơn hàng" />
         )
       ) : sent.length ? (
-        <div className="stack">
-          {sent.map((r) => (
-            <div className="panel" key={r.id}>
-              <div className="section-head">
-                <strong>{products.find((p) => p.id === r.productId)?.name}</strong>
-                <Status
-                  value={r.status}
-                  label={r.status === 'published' ? 'Đã hiển thị' : 'Chờ duyệt'}
-                />
-              </div>
-              <strong className="stars">{'★'.repeat(r.rating)}</strong>
-              <p>{r.comment}</p>
-              <small>{dateTime(r.createdAt)}</small>
+        sent.map((review) => (
+          <article className="customer-surface my-review-card" key={review.id}>
+            <header>
+              <CustomerStatus value={review.status} />
+              <small>{dateTime(review.createdAt)}</small>
+            </header>
+            <ProductSnapshot
+              item={{
+                productId: review.productId,
+                productName: products.find((p) => p.id === review.productId)?.name,
+                imageUrl: products.find((p) => p.id === review.productId)?.imageUrls[0],
+              }}
+            />
+            <div className="my-review-content">
+              <RatingStars value={review.rating} />
+              <p>{review.comment}</p>
             </div>
-          ))}
-        </div>
+          </article>
+        ))
       ) : (
         <Empty title="Chưa có đánh giá" />
       )}
-      {target && (
-        <Modal title="Viết đánh giá" onDismiss={() => setTarget(null)}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              try {
-                svc.submitReview(target, rating, comment)
-                setTarget(null)
-                setTab('sent')
-                setNotice('Đã gửi đánh giá, đang chờ duyệt.')
-              } catch (error) {
-                setNotice(errorText(error))
-              }
+      {selected && (
+        <Modal
+          title="Đánh giá sản phẩm"
+          className="customer-review-modal"
+          onDismiss={() => setTarget(null)}
+        >
+          <ProductSnapshot item={selected.item} />
+          <ReviewComposer
+            displayName={svc.currentUser()?.fullName ?? ''}
+            onCancel={() => setTarget(null)}
+            onSave={(rating, comment) => {
+              svc.submitReview(selected.item.id, rating, comment)
+              setTarget(null)
+              setTab('sent')
+              setNotice('Đã gửi đánh giá, đang chờ duyệt.')
             }}
-          >
-            <label>
-              Số sao *
-              <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <option key={n} value={n}>
-                    {n} sao
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nhận xét *
-              <textarea
-                required
-                minLength={10}
-                maxLength={500}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-              />
-            </label>
-            <button className="button primary">Gửi đánh giá</button>
-          </form>
+          />
         </Modal>
       )}
-      <Notice text={notice} />
     </AccountFrame>
   )
 }

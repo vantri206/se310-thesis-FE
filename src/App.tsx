@@ -1,3 +1,4 @@
+import { AdminAttributeCatalog } from './features/admin/AdminAttributeCatalog'
 import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { Layout } from './layouts/StoreLayout'
 import { CustomerOnly } from './layouts/CustomerOnly'
@@ -22,7 +23,9 @@ import { NotFound } from './pages/NotFound'
 import { dataSource } from './api'
 import { useRestoreSession } from './useApiSession'
 import { Empty } from './components/feedback'
-import { AccountFrame } from './layouts/AccountFrame'
+import { ApiOrders, ApiOrderDetail, ApiActionableOrders } from './features/customer/ApiOrders'
+import { ChangePassword } from './features/account/ChangePassword'
+import { AdminSuppliers, AdminReceipts, AdminReceiptEditor } from './features/admin/AdminPurchasing'
 import { ApiCatalog } from './features/catalog/ApiCatalog'
 import { AdminDashboard } from './features/admin/AdminDashboard'
 import { ApiProductDetail, ApiCartPage, ApiMyReviews } from './features/catalog/ApiCommerce'
@@ -50,18 +53,6 @@ import './App.css'
 function App() {
   useRestoreSession()
   const api = dataSource === 'api'
-  const accountPage = (demo: React.ReactNode, title: string) =>
-    api ? (
-      <AccountFrame title={title}>
-        <Empty
-          title="Chức năng đang được hoàn thiện"
-          to="/account/returns/new"
-          cta="Kiểm tra điều kiện trả hàng"
-        />
-      </AccountFrame>
-    ) : (
-      demo
-    )
   return (
     <BrowserRouter>
       <Routes>
@@ -73,8 +64,14 @@ function App() {
           <Route path="products/:id/edit" element={<AdminProductEditor />} />
           <Route path="categories" element={<AdminCategories />} />
           <Route path="attributes" element={<AdminAttributes />} />
+          <Route path="materials" element={<AdminAttributeCatalog kind="materials" />} />
+          <Route path="occasions" element={<AdminAttributeCatalog kind="occasions" />} />
           <Route path="size-charts" element={<AdminSizeCharts />} />
           <Route path="inventory" element={<AdminInventory />} />
+          <Route path="suppliers" element={<AdminSuppliers />} />
+          <Route path="goods-receipts" element={<AdminReceipts />} />
+          <Route path="goods-receipts/new" element={<AdminReceiptEditor />} />
+          <Route path="goods-receipts/:code" element={<AdminReceiptEditor />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="orders/:orderCode" element={<AdminOrderDetail />} />
           <Route path="returns" element={<AdminReturns />} />
@@ -85,6 +82,7 @@ function App() {
           <Route path="campaigns/new" element={<AdminCampaignForm />} />
           <Route path="campaigns/:id" element={<AdminCampaignDetail />} />
           <Route path="admins" element={<CreateAdmin />} />
+          <Route path="password" element={<ChangePassword admin />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route
@@ -108,14 +106,17 @@ function App() {
             <Route path="/checkout" element={api ? <ApiCheckout /> : <Checkout />} />
             <Route
               path="/checkout/success/:orderCode"
-              element={api ? <Empty title="Chức năng tạo đơn đang được hoàn thiện" /> : <Success />}
+              element={api ? <ApiOrderDetail /> : <Success />}
             />
             <Route path="/account/profile" element={<Profile />} />
             <Route path="/account/addresses" element={<Addresses />} />
-            <Route path="/account/orders" element={accountPage(<Orders />, 'Đơn hàng')} />
+            <Route path="/account/actions" element={<ApiActionableOrders />} />
+            <Route path="/account/orders/actions" element={<ApiActionableOrders />} />
+            <Route path="/account/orders" element={api ? <ApiOrders /> : <Orders />} />
+            <Route path="/account/password" element={<ChangePassword />} />
             <Route
               path="/account/orders/:orderCode"
-              element={accountPage(<OrderDetail />, 'Chi tiết đơn hàng')}
+              element={api ? <ApiOrderDetail /> : <OrderDetail />}
             />
             <Route path="/account/returns" element={api ? <ApiReturns /> : <Returns />} />
             <Route path="/account/returns/new" element={api ? <ApiNewReturn /> : <NewReturn />} />

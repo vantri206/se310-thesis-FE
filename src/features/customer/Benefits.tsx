@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell } from 'lucide-react'
+import { Bell, Truck, TicketPercent } from 'lucide-react'
 import { httpApi, dataSource } from '../../api'
 import { useApiSession } from '../../useApiSession'
 import { useApiResource } from '../../useApiResource'
 import { AccountFrame } from '../../layouts/AccountFrame'
 import { Notice, Empty } from '../../components/feedback'
-import { dateTime } from '../../domain'
+import { dateTime, money } from '../../domain'
+import { CustomerStatus } from '../../components/CustomerUI'
 import { errorText } from '../../lib/errorText'
 import { label } from '../../lib/labels'
 import type { ApiPage, NotificationItem, PublicCoupon, Voucher } from '../../customerTypes'
@@ -70,6 +71,9 @@ export function Notifications() {
   }
   return (
     <AccountFrame title="Thông báo">
+      <p className="customer-page-description">
+        Cập nhật về đơn hàng, ưu đãi và những thông tin mới dành cho bạn.
+      </p>
       <button className="button outline" disabled={pending} onClick={() => void mark()}>
         Đánh dấu tất cả đã đọc
       </button>
@@ -78,22 +82,31 @@ export function Notifications() {
       {!resource.data && !resource.error && <p role="status">Đang tải thông báo…</p>}
       {resource.data?.items.length === 0 && <Empty title="Chưa có thông báo" />}
       {resource.data?.items.map((item) => (
-        <article className="panel" key={item.notificationId}>
-          <strong>{item.title}</strong>
-          {!item.isRead && <span className="mini-badge">Mới</span>}
-          <p>{item.body}</p>
-          <small>{dateTime(item.createdAt)}</small>
-          <div className="button-row">
-            {!item.isRead && (
-              <button
-                className="text-link"
-                disabled={pending}
-                onClick={() => void mark(item.notificationId)}
-              >
-                Đánh dấu đã đọc
-              </button>
-            )}
-            {item.type === 'voucher_issued' && <Link to="/account/vouchers">Xem ví voucher</Link>}
+        <article
+          className="customer-surface customer-notification"
+          data-unread={!item.isRead}
+          key={item.notificationId}
+        >
+          <span className="notification-symbol">
+            <Bell size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <strong>{item.title}</strong>
+            {!item.isRead && <span className="mini-badge">Mới</span>}
+            <p>{item.body}</p>
+            <small>{dateTime(item.createdAt)}</small>
+            <div className="button-row">
+              {!item.isRead && (
+                <button
+                  className="text-link"
+                  disabled={pending}
+                  onClick={() => void mark(item.notificationId)}
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+              {item.type === 'voucher_issued' && <Link to="/account/vouchers">Xem ví voucher</Link>}
+            </div>
           </div>
         </article>
       ))}
@@ -120,6 +133,9 @@ export function VoucherWallet() {
   const resource = useApiResource<Voucher[]>('/customers/me/vouchers?status=' + status, true)
   return (
     <AccountFrame title="Ví voucher">
+      <p className="customer-page-description">
+        Quản lý mã ưu đãi đã nhận, điều kiện sử dụng và ngày hết hạn.
+      </p>
       <div className="button-row">
         {['available', 'used', 'expired'].map((value) => (
           <button
@@ -136,15 +152,42 @@ export function VoucherWallet() {
       {!resource.data && !resource.error && <p role="status">Đang tải voucher…</p>}
       {resource.data?.length === 0 && <Empty title="Chưa có voucher" />}
       {resource.data?.map((item) => (
-        <article className="panel" key={item.userCouponId}>
-          <h2>{item.coupon.code}</h2>
-          <p>{item.coupon.summary}</p>
-          <p>Hạn dùng {dateTime(item.expiresAt)}</p>
-          {status === 'available' && (
-            <Link to="/checkout" className="button outline">
-              Sử dụng
-            </Link>
-          )}
+        <article className="customer-voucher" key={item.userCouponId}>
+          <div className="voucher-symbol" aria-hidden="true">
+            {item.coupon.discountType === 'free_shipping' ? (
+              <Truck size={24} />
+            ) : (
+              <TicketPercent size={24} />
+            )}
+          </div>
+          <div className="voucher-copy">
+            <div className="voucher-heading">
+              <h2>{item.coupon.code}</h2>
+              <CustomerStatus value={status} />
+            </div>
+            <p>{item.coupon.summary}</p>
+            <dl className="customer-facts">
+              <div>
+                <dt>Đơn tối thiểu</dt>
+                <dd>{money(item.coupon.minimumOrderAmount)}</dd>
+              </div>
+              <div>
+                <dt>Hạn sử dụng</dt>
+                <dd>{dateTime(item.expiresAt)}</dd>
+              </div>
+              {item.usedAt && (
+                <div>
+                  <dt>Đã sử dụng</dt>
+                  <dd>{dateTime(item.usedAt)}</dd>
+                </div>
+              )}
+            </dl>
+            {status === 'available' && (
+              <Link to="/checkout" className="button outline">
+                Sử dụng
+              </Link>
+            )}
+          </div>
         </article>
       ))}
     </AccountFrame>
