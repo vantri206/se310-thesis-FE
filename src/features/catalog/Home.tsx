@@ -4,19 +4,13 @@ import { ApiHomeProducts } from './ApiHomeProducts'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { demoPolicy, money } from '../../domain'
-import { categories, products } from '../../seed'
+import { products } from '../../seed'
 import * as svc from '../../services'
 import { ProductCard } from '../../components/ProductCard'
 
 export function Home() {
   svc.useDemoState()
   const api = dataSource === 'api'
-  const categoryQuery: Record<string, string> = {
-    CAT1: 'áo thun',
-    CAT2: 'sơ mi',
-    CAT3: 'quần',
-    CAT4: 'áo',
-  }
   return (
     <>
       <section className="hero">
@@ -52,33 +46,6 @@ export function Home() {
           <PublicCoupons />
         </div>
       )}
-      <section className="container section">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">DANH MỤC</p>
-            <h2>Khám phá Themis</h2>
-          </div>
-        </div>
-        <div className="category-grid">
-          {categories.map((c, i) => (
-            <Link
-              key={c.id}
-              className="category-card"
-              to={
-                api
-                  ? '/products?' +
-                    new URLSearchParams({ category: c.id.slice(3), q: categoryQuery[c.id] })
-                  : `/products?category=${c.id}`
-              }
-            >
-              <img src={`/images/products/P${String(i * 4 + 1).padStart(2, '0')}-1.jpg`} alt="" />
-              <span>
-                {c.name} <ArrowRight size={17} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
       <section className="container section">
         <div className="section-head">
           <div>

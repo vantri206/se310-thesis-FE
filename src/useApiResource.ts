@@ -21,7 +21,7 @@ export function useApiResource<T>(path: string, authenticated = false, enabled =
   useEffect(() => {
     if (
       !enabled ||
-      !/^\/(categories|materials|occasions|products|cart|storefront)(\/|\?|$)/.test(path)
+      !/^\/(categories|catalog|materials|occasions|products|cart|storefront)(\/|\?|$)/.test(path)
     )
       return
     const refresh = () => setAttempt((value) => value + 1)

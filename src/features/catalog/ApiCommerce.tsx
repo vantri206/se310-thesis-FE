@@ -2,8 +2,8 @@ import { ProductReviews } from '../reviews/ProductReviews'
 export { ApiMyReviews } from '../reviews/ApiMyReviews'
 import { CartColumns, CartHeading, CartLine } from '../../components/CartProductInfo'
 import { Breadcrumb } from '../../components/Breadcrumb'
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { httpApi, type ProductDetail, type ApiCart } from '../../api'
 import { useApiSession } from '../../useApiSession'
 import { useApiResource } from '../../useApiResource'
@@ -22,6 +22,8 @@ function ApiProductDetailContent() {
     (/^\d+$/.test(productId) ? '/products/' : '/products/slug/') + encodeURIComponent(productId),
   )
   const session = useApiSession()
+  const [searchParams] = useSearchParams()
+  const sizeGuide = useRef<HTMLDialogElement>(null)
   const [variant, setVariant] = useState('')
   const [color, setColor] = useState('')
   const [image, setImage] = useState(0)
@@ -44,38 +46,64 @@ function ApiProductDetailContent() {
   const product = resource.data
   const selected = product.variants.find((item) => String(item.variantId) === variant)
   const available = Math.max(0, (selected?.quantityOnHand ?? 0) - (selected?.quantityReserved ?? 0))
+  const inStock = (item: ProductDetail['variants'][number]) =>
+    (item.quantityOnHand ?? 0) - (item.quantityReserved ?? 0) > 0
+  const colors = [
+    ...new Map(
+      product.variants.map((item) => [
+        item.color ?? '',
+        { name: item.color ?? '', hex: item.hexCode, colorId: item.colorId },
+      ]),
+    ).values(),
+  ]
+  // Open on the colour picked on the listing card (?color=id), else the first colour in stock.
+  const linkedColor = colors.find((c) => String(c.colorId) === searchParams.get('color'))
+  const activeColor =
+    color || linkedColor?.name || product.variants.find(inStock)?.color || colors[0]?.name || ''
+  const activeColorId = colors.find((c) => c.name === activeColor)?.colorId
+  // Photos of the active colour first, then photos shared by every colour.
+  const colorImages = product.images.filter(
+    (item) => activeColorId != null && item.colorId === activeColorId,
+  )
+  const gallery = colorImages.length
+    ? [...colorImages, ...product.images.filter((item) => item.colorId == null)]
+    : product.images
+  const shown = gallery[image] ?? gallery[0]
+  const price = selected?.price ?? product.basePrice ?? 0
+  const compareAt =
+    product.compareAtPrice && product.compareAtPrice > price ? product.compareAtPrice : null
   return (
     <div className="container page">
       <Breadcrumb title={product.name} />
       <div className="product-detail">
         <div className="gallery">
           <div className="gallery-main">
-            {product.images[image]?.imageUrl ? (
+            {shown?.imageUrl ? (
               <img
-                src={product.images[image].imageUrl!}
+                src={shown.imageUrl}
                 srcSet={
-                  product.images[image].srcset
-                    ? Object.entries(product.images[image].srcset!)
+                  shown.srcset
+                    ? Object.entries(shown.srcset)
                         .map(([key, url]) => url + ' ' + key.slice(1) + 'w')
                         .join(', ')
                     : undefined
                 }
                 sizes="(max-width: 760px) 100vw, 55vw"
                 style={{
-                  objectPosition: `${(product.images[image].focalX ?? 0.5) * 100}% ${(product.images[image].focalY ?? 0.5) * 100}%`,
+                  objectPosition: `${(shown.focalX ?? 0.5) * 100}% ${(shown.focalY ?? 0.5) * 100}%`,
                 }}
-                alt={product.images[image].altText ?? product.name}
+                alt={shown.altText ?? product.name}
               />
             ) : (
               <div className="empty">Chưa có ảnh sản phẩm</div>
             )}
           </div>
           <div className="gallery-thumbs">
-            {product.images.map((item, index) => (
+            {gallery.map((item, index) => (
               <button
-                key={index}
+                key={item.imageUrl ?? index}
                 type="button"
-                className={image === index ? 'active' : ''}
+                className={shown === item ? 'active' : ''}
                 aria-label={'Xem ảnh ' + (index + 1)}
                 onClick={() => setImage(index)}
               >
@@ -88,31 +116,35 @@ function ApiProductDetailContent() {
           <h1>{product.name}</h1>
 
           <div className="detail-price">
-            <h2>{money(selected?.price ?? product.basePrice ?? 0)}</h2>
+            <h2>{money(price)}</h2>
+            {compareAt && (
+              <>
+                <s>{money(compareAt)}</s>
+                <span className="sale-badge">-{Math.round((1 - price / compareAt) * 100)}%</span>
+              </>
+            )}
           </div>
           <p className="product-material">
             Chất liệu: {product.material || product.materialGroup?.name || 'Đang cập nhật'}
           </p>
           <div className="choice">
-            <strong>Màu sắc {color}</strong>
+            <strong>
+              Màu sắc: <span className="choice-value">{activeColor}</span>
+            </strong>
             <div className="color-options">
-              {[
-                ...new Map(product.variants.map((item) => [item.color, item.hexCode])).entries(),
-              ].map(([name, hex]) => (
+              {colors.map(({ name, hex }) => (
                 <button
                   key={name}
-                  aria-label={name ?? ''}
-                  title={name ?? ''}
-                  className={color === name ? 'active' : ''}
+                  type="button"
+                  aria-label={name}
+                  title={name}
+                  aria-pressed={activeColor === name}
+                  className={activeColor === name ? 'active' : ''}
                   onClick={() => {
-                    setColor(name ?? '')
+                    setColor(name)
                     setVariant('')
                     setQuantity(1)
-                    const colorId = product.variants.find((v) => v.color === name)?.colorId
-                    const colorImage = product.images.findIndex(
-                      (i) => colorId != null && i.colorId === colorId,
-                    )
-                    setImage(colorImage >= 0 ? colorImage : 0)
+                    setImage(0)
                   }}
                 >
                   <i style={{ background: hex ?? '#ddd' }} />
@@ -121,20 +153,30 @@ function ApiProductDetailContent() {
             </div>
           </div>
           <div className="choice">
-            <strong>Kích thước</strong>
+            <div className="choice-head">
+              <strong>Kích thước</strong>
+              {product.sizeChart && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => sizeGuide.current?.showModal()}
+                >
+                  Hướng dẫn chọn size
+                </button>
+              )}
+            </div>
             <div className="size-options">
               {[...new Set(product.variants.map((item) => item.size))].map((size) => {
                 const item = product.variants.find(
-                  (item) => item.size === size && item.color === color,
+                  (item) => item.size === size && item.color === activeColor,
                 )
-                const unavailable =
-                  !item || (item.quantityOnHand ?? 0) - (item.quantityReserved ?? 0) <= 0
+                const unavailable = !item || !inStock(item)
                 return (
                   <button
                     type="button"
                     key={size}
                     className={selected?.size === size ? 'active' : ''}
-                    disabled={!!color && unavailable}
+                    disabled={!!activeColor && unavailable}
                     onClick={() => {
                       if (item) setVariant(String(item.variantId))
                       setQuantity(1)
@@ -185,7 +227,7 @@ function ApiProductDetailContent() {
                     size: selected.size ?? '',
                     color: selected.color ?? '',
                     price: selected.price ?? product.basePrice ?? 0,
-                    imageUrl: product.images[0]?.imageUrl ?? null,
+                    imageUrl: gallery[0]?.imageUrl ?? null,
                   })
                 setNotice('Đã thêm vào giỏ hàng.')
               } catch (error) {
@@ -222,54 +264,63 @@ function ApiProductDetailContent() {
           <Notice text={notice} />
         </section>
       </div>
-      <section className="section">
+      <section className="section product-info">
         <h2>Chi tiết sản phẩm</h2>
-        <p>{product.description}</p>
+        <details open>
+          <summary>Mô tả</summary>
+          <p>{product.description}</p>
+        </details>
+        {(product.materialGroup || product.material) && (
+          <details open>
+            <summary>Chất liệu</summary>
+            <p>
+              {product.materialGroup?.name}
+              {product.materialGroup && product.material ? ' · ' : ''}
+              {product.material}
+            </p>
+          </details>
+        )}
         {product.careInstructions && (
-          <>
-            <h3>Hướng dẫn bảo quản</h3>
+          <details>
+            <summary>Hướng dẫn bảo quản</summary>
             <p>{product.careInstructions}</p>
-          </>
+          </details>
         )}
       </section>
       {product.sizeChart && (
-        <section className="panel admin-table-wrap product-size-chart">
+        <section className="panel admin-table-wrap product-size-chart" id="size-chart">
           <h2>{product.sizeChart.name}</h2>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Size</th>
-                <th>Ngực (cm)</th>
-                <th>Eo (cm)</th>
-                <th>Hông (cm)</th>
-                <th>Chiều cao (cm)</th>
-                <th>Cân nặng (kg)</th>
-                <th>Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody>
-              {product.sizeChart.items.map((item, index) => (
-                <tr key={index}>
-                  <td>{item.sizeLabel}</td>
-                  <td>{item.chestCm ?? '—'}</td>
-                  <td>{item.waistCm ?? '—'}</td>
-                  <td>{item.hipCm ?? '—'}</td>
-                  <td>
-                    {item.heightMinCm == null && item.heightMaxCm == null
-                      ? '—'
-                      : (item.heightMinCm ?? '…') + ' – ' + (item.heightMaxCm ?? '…')}
-                  </td>
-                  <td>
-                    {item.weightMinKg == null && item.weightMaxKg == null
-                      ? '—'
-                      : (item.weightMinKg ?? '…') + ' – ' + (item.weightMaxKg ?? '…')}
-                  </td>
-                  <td>{item.notes || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SizeChartTable chart={product.sizeChart} />
         </section>
+      )}
+      {product.sizeChart && (
+        <dialog
+          ref={sizeGuide}
+          className="size-guide"
+          aria-labelledby="size-guide-title"
+          onClick={(e) => e.target === e.currentTarget && sizeGuide.current?.close()}
+        >
+          <div className="size-guide-body">
+            <div className="section-head">
+              <h2 id="size-guide-title">Hướng dẫn chọn size</h2>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Đóng"
+                onClick={() => sizeGuide.current?.close()}
+              >
+                ×
+              </button>
+            </div>
+            <p>
+              Chọn size theo chiều cao và cân nặng; nếu nằm giữa hai size, chọn size lớn hơn để mặc
+              thoải mái. Số đo cơ thể tính bằng cm.
+            </p>
+            <div className="admin-table-wrap">
+              <SizeChartTable chart={product.sizeChart} />
+            </div>
+          </div>
+        </dialog>
       )}
       <ProductReviews key={productId} id={String(product.productId)} />
     </div>
@@ -488,5 +539,46 @@ function SizeSuggestion({
           <p>Chưa có dữ liệu gợi ý. Vui lòng xem bảng số đo bên dưới.</p>
         ))}
     </details>
+  )
+}
+
+function SizeChartTable({ chart }: { chart: NonNullable<ProductDetail['sizeChart']> }) {
+  // Tops are measured at the chest, bottoms at the waist and hip: only show columns with data.
+  const measures = (
+    [
+      ['chestCm', 'Ngực (cm)'],
+      ['waistCm', 'Eo (cm)'],
+      ['hipCm', 'Hông (cm)'],
+    ] as const
+  ).filter(([key]) => chart.items.some((item) => item[key] != null))
+  const range = (min?: number | null, max?: number | null) =>
+    min == null && max == null ? '—' : (min ?? '…') + ' – ' + (max ?? '…')
+  return (
+    <table className="admin-table">
+      <thead>
+        <tr>
+          <th>Size</th>
+          <th>Chiều cao (cm)</th>
+          <th>Cân nặng (kg)</th>
+          {measures.map(([key, label]) => (
+            <th key={key}>{label}</th>
+          ))}
+          <th>Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        {chart.items.map((item, index) => (
+          <tr key={index}>
+            <td>{item.sizeLabel}</td>
+            <td>{range(item.heightMinCm, item.heightMaxCm)}</td>
+            <td>{range(item.weightMinKg, item.weightMaxKg)}</td>
+            {measures.map(([key]) => (
+              <td key={key}>{item[key] ?? '—'}</td>
+            ))}
+            <td>{item.notes || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

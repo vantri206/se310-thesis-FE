@@ -92,3 +92,22 @@ export type ReturnableOrder = {
     refundPerUnit: number
   }[]
 }
+export type CatalogCategory = {
+  categoryId: number
+  name: string
+  slug: string
+  displayOrder: number
+  productCount: number
+  group?: 'clothing' | 'accessory'
+  gender?: 'male' | 'female' | 'unisex'
+  imageUrl?: string | null
+}
+export type CatalogFacets = {
+  sizes: { sizeId: number; name: string; sizeGroup: string; productCount: number }[]
+  colors: { colorId: number; name: string; slug: string; hexCode: string; productCount: number }[]
+  materials: { id: number; name: string; slug: string; productCount: number }[]
+  occasions: { id: number; name: string; slug: string; productCount: number }[]
+  priceMin: number | null
+  priceMax: number | null
+  productCount: number
+}

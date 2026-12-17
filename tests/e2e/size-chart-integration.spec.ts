@@ -21,7 +21,7 @@ test('real size chart changes reach the clothing product page', async ({
     expect(response.ok(), path + ': ' + (await response.text())).toBeTruthy()
     return response.status() === 204 ? undefined : response.json()
   }
-  const product = await call('/admin/products/50')
+  const product = await call('/admin/products/6')
   let chart
   try {
     chart = await call('/admin/size-charts', 'POST', {
@@ -41,10 +41,10 @@ test('real size chart changes reach the clothing product page', async ({
         },
       ],
     })
-    await call('/admin/products/50', 'PATCH', { sizeChartId: chart.sizeChartId })
+    await call('/admin/products/6', 'PATCH', { sizeChartId: chart.sizeChartId })
     await login(page)
     const storefront = await context.newPage()
-    await storefront.goto('/products/50')
+    await storefront.goto('/products/6')
     const table = storefront
       .locator('section')
       .filter({ has: storefront.getByRole('heading', { name: chart.name, exact: true }) })
@@ -80,7 +80,7 @@ test('real size chart changes reach the clothing product page', async ({
     ).toBe(true)
     await storefront.screenshot({ path: 'test-results/size-chart-real-mobile.png', fullPage: true })
   } finally {
-    await call('/admin/products/50', 'PATCH', { sizeChartId: product.sizeChartId ?? null })
+    await call('/admin/products/6', 'PATCH', { sizeChartId: product.sizeChartId ?? null })
     if (chart) await call('/admin/size-charts/' + chart.sizeChartId, 'DELETE')
   }
 })

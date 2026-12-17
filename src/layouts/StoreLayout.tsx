@@ -1,7 +1,7 @@
 import { NotificationBell } from '../features/customer/Benefits'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
+import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { demoPolicy, money } from '../domain'
 import { categories as demoCategories } from '../seed'
 import { useApiResource } from '../useApiResource'
@@ -9,28 +9,63 @@ import { dataSource, type ApiCart } from '../api'
 import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
 import { useGuestCart } from '../guestCart'
+import type { CatalogCategory } from '../customerTypes'
+
+type MenuCategory = {
+  id: string
+  name: string
+  group: 'clothing' | 'accessory'
+  gender: 'male' | 'female' | 'unisex'
+  imageUrl?: string | null
+}
+type MenuTab = 'male' | 'female' | 'accessory'
+// One tab per gender that has clothing, then accessories (Uniqlo / Coolmate style).
+const menuTabs: { key: MenuTab; label: string; matches: (c: MenuCategory) => boolean }[] = [
+  {
+    key: 'male',
+    label: 'Nam',
+    matches: (c) => c.group === 'clothing' && c.gender !== 'female',
+  },
+  {
+    key: 'female',
+    label: 'Nữ',
+    matches: (c) => c.group === 'clothing' && c.gender !== 'male',
+  },
+  { key: 'accessory', label: 'Phụ kiện', matches: (c) => c.group === 'accessory' },
+]
 
 export function Layout({ children }: { children: React.ReactNode }) {
   svc.useDemoState()
   const apiSession = useApiSession()
   const api = dataSource === 'api'
+  const [menu, setMenu] = useState(false)
   const guest = useGuestCart()
   const policies = useApiResource<typeof demoPolicy>('/storefront/policies', false, api)
   const policy = policies.data ?? demoPolicy
   const cart = useApiResource<ApiCart>('/cart', true, api && apiSession.user?.role === 'customer')
-  const categoryResource = useApiResource<{ categoryId: number; name: string; slug: string }[]>(
-    '/categories',
-    false,
-    api,
-  )
-  const categories = api
-    ? (categoryResource.data ?? []).map((item) => ({
-        id: String(item.categoryId),
-        name: item.name,
+  const categoryResource = useApiResource<CatalogCategory[]>('/categories', false, api)
+  const categories: MenuCategory[] = api
+    ? (categoryResource.data ?? [])
+        .filter((item) => item.productCount > 0)
+        .map((item) => ({
+          id: String(item.categoryId),
+          name: item.name,
+          group: item.group ?? 'clothing',
+          gender: item.gender ?? 'unisex',
+          imageUrl: item.imageUrl,
+        }))
+    : demoCategories.map((item, index) => ({
+        ...item,
+        group: 'clothing' as const,
+        gender: 'male' as const,
+        imageUrl: `/images/products/P${String(index * 4 + 1).padStart(2, '0')}-1.jpg`,
       }))
-    : demoCategories
+  const [openGroup, setOpenGroup] = useState<MenuTab | null>(null)
+  const closeMenus = () => {
+    setOpenGroup(null)
+    setMenu(false)
+  }
   const navigate = useNavigate()
-  const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState('')
   const [mobileSearch, setMobileSearch] = useState(false)
   const user = api ? apiSession.user : svc.currentUser()
@@ -96,15 +131,68 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-        <nav className={menu ? 'nav open' : 'nav'} aria-label="Danh mục sản phẩm">
-          <Link to="/products" onClick={() => setMenu(false)}>
+        <nav
+          className={menu ? 'nav open' : 'nav'}
+          aria-label="Danh mục sản phẩm"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !openGroup) return
+            const trigger = document.getElementById('menu-trigger-' + openGroup)
+            setOpenGroup(null)
+            trigger?.focus()
+          }}
+        >
+          <Link to="/products" onClick={closeMenus}>
             TẤT CẢ
           </Link>
-          {categories.map((c) => (
-            <Link key={c.id} to={`/products?category=${c.id}`} onClick={() => setMenu(false)}>
-              {c.name.toLocaleUpperCase('vi')}
-            </Link>
-          ))}
+          {menuTabs.map((group) => {
+            const items = categories.filter(group.matches)
+            if (items.length === 0) return null
+            const open = openGroup === group.key
+            return (
+              <div
+                key={group.key}
+                className={open ? 'mega open' : 'mega'}
+                // Hover opens the panel for mouse users only; touch relies on the button tap.
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setOpenGroup(group.key)}
+                onPointerLeave={(e) => e.pointerType === 'mouse' && setOpenGroup(null)}
+              >
+                <button
+                  id={'menu-trigger-' + group.key}
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={'menu-panel-' + group.key}
+                  onClick={(e) =>
+                    // A mouse click lands after hover already opened the panel: keep it open.
+                    setOpenGroup(
+                      (e.nativeEvent as PointerEvent).pointerType === 'mouse' || !open
+                        ? group.key
+                        : null,
+                    )
+                  }
+                >
+                  {group.label.toLocaleUpperCase('vi')}
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <div className="mega-panel" id={'menu-panel-' + group.key} hidden={!open}>
+                  <ul className="mega-grid">
+                    {items.map((c) => (
+                      <li key={c.id}>
+                        <Link to={`/products?category=${c.id}`} onClick={closeMenus}>
+                          <span className="mega-photo">
+                            {c.imageUrl && <img src={c.imageUrl} alt="" loading="lazy" />}
+                          </span>
+                          {c.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )
+          })}
+          <Link to="/products?sort=newest" onClick={closeMenus}>
+            HÀNG MỚI
+          </Link>
         </nav>
       </header>
       {api && apiSession.user?.role === 'admin' && (
