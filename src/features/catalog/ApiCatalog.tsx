@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { ProductFilters } from '../../services'
 import { useApiResource } from '../../useApiResource'
-import type { ApiPage } from '../../customerTypes'
+import type { ApiPage, CatalogCategory, CatalogFacets } from '../../customerTypes'
+import { Link } from 'react-router-dom'
+import { money } from '../../domain'
 import { ListingCard, type ListingProduct } from './ListingCard'
 
 import { Notice, Empty } from '../../components/feedback'
@@ -19,38 +21,46 @@ function useUrlDraft(value: string) {
 }
 
 export function ApiCatalog() {
-  const categoryResource =
-    useApiResource<{ categoryId: number; name: string; slug: string }[]>('/categories')
-  const materialResource =
-    useApiResource<{ id: number; name: string; slug: string }[]>('/materials')
-  const occasionResource =
-    useApiResource<{ id: number; name: string; slug: string }[]>('/occasions')
-  const categories = (categoryResource.data ?? []).map((item) => ({
-    id: String(item.categoryId),
-    name: item.name,
-  }))
-  const materialOptions = (materialResource.data ?? []).map((item) => ({
+  const [params, setParams] = useSearchParams()
+  const categoryResource = useApiResource<CatalogCategory[]>('/categories')
+  const categoryParam = params.get('category') || ''
+  const facetQuery = new URLSearchParams()
+  if (categoryParam) facetQuery.set('category', categoryParam)
+  if (params.get('q')) facetQuery.set('q', params.get('q')!)
+  // Filter options follow the category and search text, so only values that some product sells are offered.
+  const facetResource = useApiResource<CatalogFacets>('/catalog/facets?' + facetQuery)
+  const facets = facetResource.data
+  const allCategories = categoryResource.data ?? []
+  const current = allCategories.find(
+    (item) => String(item.categoryId) === categoryParam || item.slug === categoryParam,
+  )
+  const group = current?.group ?? 'clothing'
+  const siblings = current
+    ? allCategories.filter((item) => (item.group ?? 'clothing') === group)
+    : allCategories
+  const materialOptions = (facets?.materials ?? []).map((item) => ({
     value: item.slug,
     label: item.name,
   }))
-  const suitableForOptions = (occasionResource.data ?? []).map((item) => ({
+  const suitableForOptions = (facets?.occasions ?? []).map((item) => ({
     value: item.slug,
     label: item.name,
   }))
 
-  const [params, setParams] = useSearchParams()
   const [q, setQ] = useUrlDraft(params.get('q') || '')
   const [min, setMin] = useUrlDraft(params.get('minPrice') || '')
   const [max, setMax] = useUrlDraft(params.get('maxPrice') || '')
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
   const filters: Omit<ProductFilters, 'materials' | 'suitableFor'> & {
+    colors?: string[]
     materials?: string[]
     suitableFor?: string[]
   } = {
     q: params.get('q') || undefined,
     category: params.get('category') || undefined,
     sizes: params.getAll('size'),
+    colors: params.getAll('color'),
     materials: materialOptions
       .map((option) => option.value)
       .filter((value) => params.getAll('material').includes(value)),
@@ -109,11 +119,13 @@ export function ApiCatalog() {
   }
   return (
     <div className="container page">
-      <Breadcrumb title="Sản phẩm" />
+      <Breadcrumb title={current?.name ?? 'Sản phẩm'} />
       <div className="page-heading">
         <div>
-          <p className="eyebrow">THEMIS COLLECTION</p>
-          <h1>Tất cả sản phẩm</h1>
+          <p className="eyebrow">
+            {current ? (group === 'accessory' ? 'PHỤ KIỆN' : 'QUẦN ÁO') : 'THEMIS COLLECTION'}
+          </p>
+          <h1>{current?.name ?? 'Tất cả sản phẩm'}</h1>
           <p>Chọn kiểu dáng, chất liệu và size phù hợp với bạn.</p>
         </div>
         <button className="button outline mobile-filter" onClick={() => setOpen(!open)}>
@@ -143,36 +155,43 @@ export function ApiCatalog() {
               Tìm kiếm
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên sản phẩm" />
             </label>
-            <label>
-              Danh mục
-              <select
-                value={filters.category || ''}
-                onChange={(e) => change('category', e.target.value)}
-              >
-                <option value="">Tất cả</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend>Kích thước</legend>
-              <div className="chip-row">
-                {['S', 'M', 'L', 'XL'].map((s) => (
-                  <label key={s} className="check-chip">
-                    <input
-                      type="checkbox"
-                      checked={filters.sizes?.includes(s)}
-                      onChange={() => change('size', s, true)}
-                    />
-                    {s}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
+            {(facets?.sizes.length ?? 0) > 0 && (
+              <fieldset>
+                <legend>Kích thước</legend>
+                <div className="chip-row">
+                  {facets!.sizes.map((size) => (
+                    <label key={size.sizeId} className="check-chip">
+                      <input
+                        type="checkbox"
+                        checked={filters.sizes?.includes(size.name)}
+                        onChange={() => change('size', size.name, true)}
+                      />
+                      {size.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {(facets?.colors.length ?? 0) > 0 && (
+              <fieldset>
+                <legend>Màu sắc</legend>
+                <div className="color-filter">
+                  {facets!.colors.map((color) => (
+                    <label key={color.colorId} title={color.name}>
+                      <input
+                        type="checkbox"
+                        aria-label={color.name}
+                        checked={filters.colors?.includes(color.slug)}
+                        onChange={() => change('color', color.slug, true)}
+                      />
+                      <i style={{ background: color.hexCode }} />
+                      <span>{color.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <fieldset hidden={materialOptions.length === 0}>
               <legend>Chất liệu</legend>
               <div className="facet-options">
                 {materialOptions.map((option) => (
@@ -187,7 +206,7 @@ export function ApiCatalog() {
                 ))}
               </div>
             </fieldset>
-            <fieldset>
+            <fieldset hidden={suitableForOptions.length === 0}>
               <legend>Phù hợp cho</legend>
               <div className="facet-options">
                 {suitableForOptions.map((option) => (
@@ -208,6 +227,11 @@ export function ApiCatalog() {
                 <MoneyInput name="minPrice" value={min} onChange={setMin} placeholder="Từ" />
                 <MoneyInput name="maxPrice" value={max} onChange={setMax} placeholder="Đến" />
               </div>
+              {facets?.priceMin != null && facets.priceMax != null && (
+                <small className="price-range-hint">
+                  Giá trong mục này: {money(facets.priceMin)} – {money(facets.priceMax)}
+                </small>
+              )}
             </fieldset>
             <label className="inline-check">
               <input
@@ -222,6 +246,29 @@ export function ApiCatalog() {
           </form>
         </aside>
         <section>
+          {siblings.length > 1 && (
+            <nav className="category-chips" aria-label="Danh mục cùng nhóm">
+              <Link
+                className={current ? '' : 'active'}
+                to={
+                  '/products' +
+                  (params.get('q') ? '?q=' + encodeURIComponent(params.get('q')!) : '')
+                }
+              >
+                Tất cả
+              </Link>
+              {siblings.map((item) => (
+                <Link
+                  key={item.categoryId}
+                  className={item === current ? 'active' : ''}
+                  aria-current={item === current ? 'page' : undefined}
+                  to={'/products?category=' + item.categoryId}
+                >
+                  {item.name}
+                </Link>
+              ))}
+            </nav>
+          )}
           <div className="catalog-toolbar">
             <span>{page.total} sản phẩm</span>
             <label>
@@ -234,15 +281,7 @@ export function ApiCatalog() {
               </select>
             </label>
           </div>
-          <Notice
-            text={
-              resource.error ??
-              categoryResource.error ??
-              materialResource.error ??
-              occasionResource.error ??
-              ''
-            }
-          />
+          <Notice text={resource.error ?? categoryResource.error ?? facetResource.error ?? ''} />
           {resource.error && (
             <button className="button outline" onClick={resource.reload}>
               Thử lại

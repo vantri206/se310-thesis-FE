@@ -6,13 +6,18 @@ export type Category = {
   displayOrder: number
   status: string
   productCount: number
+  group?: CategoryGroup
+  gender?: 'male' | 'female' | 'unisex'
 }
+export type CategoryGroup = 'clothing' | 'accessory'
+export type SizeGroup = 'clothing' | 'one_size' | 'belt' | 'socks'
 export type Size = {
   sizeId: number
   name: string
   status: string
   variantCount: number
   displayOrder?: number
+  sizeGroup?: SizeGroup
 }
 export type Color = {
   colorId: number
@@ -20,6 +25,7 @@ export type Color = {
   hexCode: string
   status: string
   variantCount: number
+  slug?: string
 }
 export type ChartItem = {
   sizeLabel: string
@@ -92,6 +98,7 @@ export type AdminProduct = ProductRow & {
   description: string
   material: string
   basePrice: number
+  compareAtPrice?: number | null
   sizeChartId: number | null
   images: ProductImage[]
   variants: AdminVariant[]

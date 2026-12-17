@@ -132,6 +132,11 @@ const fieldMessages: Record<string, string> = {
   sizeId: 'Chọn kích thước hợp lệ.',
   colorId: 'Chọn màu hợp lệ.',
   hexCode: 'Mã màu có dạng #1A2B3C.',
+  group: 'Chọn nhóm Quần áo hoặc Phụ kiện.',
+  gender: 'Chọn Nam, Nữ hoặc Unisex.',
+  sizeGroup: 'Chọn nhóm size hợp lệ.',
+  compareAtPrice:
+    'Giá gốc phải lớn hơn giá bán và không quá 100.000.000đ (để trống nếu không giảm).',
   status: 'Trạng thái không hợp lệ.',
   type: 'Chọn loại điều chỉnh hợp lệ.',
   quantity: 'Nhập số lượng nguyên hợp lệ.',
@@ -163,6 +168,16 @@ const fieldMessages: Record<string, string> = {
   range: 'Chọn khoảng ngày hợp lệ.',
   page: 'Trang hoặc số lượng mỗi trang không hợp lệ.',
   action: 'Thao tác không phù hợp với trạng thái hiện tại.',
+}
+
+// Duplicate-name / duplicate-hex errors reuse the field keys `name` and `hexCode`, so they are
+// told apart by the server message rather than by the key.
+function fieldMessage(field: string, serverMessage?: string) {
+  if (serverMessage && /already exists/i.test(serverMessage))
+    return 'Tên này đã tồn tại (không phân biệt hoa/thường, dấu và khoảng trắng).'
+  if (serverMessage && /already uses this hex/i.test(serverMessage))
+    return 'Mã màu này đã được dùng cho màu khác.'
+  return fieldMessages[field] ?? 'Vui lòng kiểm tra ' + field + '.'
 }
 
 const blobNames = new WeakMap<Blob, string>()
@@ -215,7 +230,7 @@ async function request<T>(
     .map((field) =>
       field === 'couponCode'
         ? couponMessage(problem.errors[field]?.[0])
-        : (fieldMessages[field] ?? 'Vui lòng kiểm tra ' + field + '.'),
+        : fieldMessage(field, problem.errors[field]?.[0]),
     )
     .join('\n')
   const itemErrors = fields
@@ -444,6 +459,8 @@ export type CustomerPage = {
   totalCount: number
 }
 export type ProductDetail = ProductDto & {
+  compareAtPrice?: number | null
+  discountPercent?: number | null
   materialGroup?: { id: number; name: string; slug: string } | null
   careInstructions?: string
   description: string | null

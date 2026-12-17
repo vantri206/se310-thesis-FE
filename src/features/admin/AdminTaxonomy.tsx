@@ -17,6 +17,13 @@ export function AdminCategories() {
     { name: 'name', label: 'Tên danh mục', required: true, max: 100 },
     { name: 'slug', label: 'Slug' },
     { name: 'description', label: 'Mô tả', type: 'textarea' },
+    { name: 'group', label: 'Nhóm', options: options(['clothing', 'accessory']) },
+    {
+      name: 'gender',
+      label: 'Dành cho',
+      options: options(['male', 'female', 'unisex']),
+      helper: 'Quyết định danh mục nằm ở tab Nam hay Nữ trên menu; Unisex hiện ở cả hai.',
+    },
     { name: 'displayOrder', label: 'Thứ tự', type: 'number', min: 0 },
     { name: 'status', label: 'Trạng thái', options: options(['active', 'hidden']) },
   ]
@@ -41,6 +48,8 @@ export function AdminCategories() {
           columns={[
             { label: 'Tên', render: (row) => row.name },
             { label: 'Slug', render: (row) => row.slug },
+            { label: 'Nhóm', render: (row) => label(row.group ?? 'clothing') },
+            { label: 'Dành cho', render: (row) => label(row.gender ?? 'unisex') },
             { label: 'Sản phẩm', render: (row) => row.productCount },
             { label: 'Trạng thái', render: (row) => label(row.status) },
             {
@@ -90,6 +99,8 @@ export function AdminCategories() {
               description: editing?.description ?? '',
               displayOrder: String(editing?.displayOrder ?? 0),
               status: editing?.status ?? 'active',
+              group: editing?.group ?? 'clothing',
+              gender: editing?.gender ?? 'unisex',
             }}
             onSave={async (values) => {
               await adminSend(
@@ -122,7 +133,16 @@ function Attributes({ kind }: { kind: 'sizes' | 'colors' }) {
     { name: 'name', label: 'Tên', required: true },
     ...(kind === 'colors' ? [{ name: 'hexCode', label: 'Mã màu', required: true }] : []),
     ...(kind === 'sizes'
-      ? [{ name: 'displayOrder', label: 'Thứ tự', type: 'number' as const, min: 0 }]
+      ? [
+          {
+            name: 'sizeGroup',
+            label: 'Nhóm size',
+            options: options(['clothing', 'one_size', 'belt', 'socks']),
+            helper:
+              'Quần áo dùng S–3XL; phụ kiện dùng Free size; thắt lưng theo cm; tất theo cỡ chân.',
+          },
+          { name: 'displayOrder', label: 'Thứ tự', type: 'number' as const, min: 0 },
+        ]
       : []),
     { name: 'status', label: 'Trạng thái', options: options(['active', 'hidden']) },
   ]
@@ -146,9 +166,11 @@ function Attributes({ kind }: { kind: 'sizes' | 'colors' }) {
           columns={[
             { label: 'Tên', render: (row) => row.name },
             {
-              label: 'Mã màu',
+              label: kind === 'sizes' ? 'Nhóm' : 'Mã màu',
               render: (row) =>
-                kind === 'colors' ? (
+                kind === 'sizes' ? (
+                  label(row.sizeGroup ?? 'clothing')
+                ) : kind === 'colors' ? (
                   <span className="admin-color-options">
                     <i style={{ background: row.hexCode }} />
                     {row.hexCode}
@@ -175,6 +197,7 @@ function Attributes({ kind }: { kind: 'sizes' | 'colors' }) {
               hexCode: editing?.hexCode ?? '#000000',
               status: editing?.status ?? 'active',
               displayOrder: String(editing?.displayOrder ?? 0),
+              sizeGroup: editing?.sizeGroup ?? 'clothing',
             }}
             onSave={async (values) => {
               await adminSend(
@@ -184,7 +207,9 @@ function Attributes({ kind }: { kind: 'sizes' | 'colors' }) {
                   (editing ? '/' + (kind === 'sizes' ? editing.sizeId : editing.colorId) : ''),
                 {
                   ...values,
-                  ...(kind === 'sizes' ? { displayOrder: Number(values.displayOrder) } : {}),
+                  ...(kind === 'sizes'
+                    ? { displayOrder: Number(values.displayOrder) }
+                    : { sizeGroup: undefined }),
                 },
               )
               setEditing(undefined)

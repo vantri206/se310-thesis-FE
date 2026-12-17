@@ -151,6 +151,13 @@ export function AdminProductEditor() {
     { name: 'careInstructions', label: 'Hướng dẫn bảo quản', type: 'textarea', max: 1000 },
     { name: 'basePrice', label: 'Giá cơ bản', type: 'number', required: true, min: 1 },
     {
+      name: 'compareAtPrice',
+      label: 'Giá gốc (gạch ngang)',
+      type: 'number',
+      min: 0,
+      helper: 'Để trống nếu không giảm giá; phải lớn hơn giá cơ bản.',
+    },
+    {
       name: 'sizeChartId',
       label: 'Bảng size',
       options: [
@@ -176,6 +183,7 @@ export function AdminProductEditor() {
           materialDetail: product?.materialDetail ?? product?.material ?? '',
           careInstructions: product?.careInstructions ?? '',
           basePrice: String(product?.basePrice ?? ''),
+          compareAtPrice: product?.compareAtPrice ? String(product.compareAtPrice) : '',
           sizeChartId: String(product?.sizeChartId ?? 0),
         }}
         onSave={async (values) => {
@@ -186,6 +194,8 @@ export function AdminProductEditor() {
             occasionIds,
             categoryId: Number(values.categoryId),
             basePrice: Number(values.basePrice),
+            // Empty clears the compare-at price (the API treats 0 as unset).
+            compareAtPrice: Number(values.compareAtPrice) || 0,
             sizeChartId: Number(values.sizeChartId),
           }
           if (product) {
