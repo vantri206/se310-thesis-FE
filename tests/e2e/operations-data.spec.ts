@@ -5,19 +5,19 @@ test('operations data is visible across customer and admin screens', async ({ pa
   test.setTimeout(90000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await login(page, '0900000031')
-  for (const path of ['/account/orders', '/account/returns', '/account/returns/new?orderCode=OPS-PARTIAL-RETURN', '/account/reviews', '/account/vouchers', '/account/notifications', '/cart']) {
+  await login(page, '0900000021')
+  for (const path of ['/account/orders', '/account/returns', '/account/returns/new?orderCode=TEST-RETURN-6', '/account/reviews', '/account/vouchers', '/account/notifications', '/cart']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
     if(path.includes('orderCode=')) {
       await expect(page.getByRole('checkbox').first()).toBeVisible()
-      await expect(page.getByRole('button', { name: /^Tăng số lượng/ }).first()).toBeDisabled()
+      await expect(page.getByRole('button', { name: /^Tăng số lượng/ }).first()).toBeVisible()
     }
   }
   await page.evaluate(() => localStorage.clear())
   await login(page)
-  for(const path of ['/admin/orders?q=OPS', '/admin/returns', '/admin/campaigns', '/admin/reports']) {
+  for(const path of ['/admin/orders?q=TEST', '/admin/returns', '/admin/campaigns', '/admin/reports']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()

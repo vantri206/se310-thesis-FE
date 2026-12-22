@@ -2,15 +2,17 @@ import { ProductReviews } from '../reviews/ProductReviews'
 export { ApiMyReviews } from '../reviews/ApiMyReviews'
 import { CartColumns, CartHeading, CartLine } from '../../components/CartProductInfo'
 import { Breadcrumb } from '../../components/Breadcrumb'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { httpApi, type ProductDetail, type ApiCart } from '../../api'
 import { useApiSession } from '../../useApiSession'
 import { useApiResource } from '../../useApiResource'
 import { Empty, Notice } from '../../components/feedback'
 import { money } from '../../domain'
+import { usePageTitle } from '../../lib/pageTitle'
+import { AddedToCart, type AddedItem } from './AddedToCart'
 import { errorText } from '../../lib/errorText'
-import { addGuestItem, useGuestCart, writeGuestCart } from '../../guestCart'
+import { addGuestItem, readGuestCart, useGuestCart, writeGuestCart } from '../../guestCart'
 
 export function ApiProductDetail() {
   const { productId } = useParams()
@@ -30,6 +32,19 @@ function ApiProductDetailContent() {
   const [quantity, setQuantity] = useState(1)
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
+  const [added, setAdded] = useState<AddedItem>()
+  const policies = useApiResource<{ freeShippingThreshold: number }>('/storefront/policies')
+  const buyButton = useRef<HTMLButtonElement>(null)
+  const sizes = useRef<HTMLDivElement>(null)
+  const [buyVisible, setBuyVisible] = useState(true)
+  const loaded = !!resource.data
+  usePageTitle(resource.data?.name)
+  useEffect(() => {
+    if (!buyButton.current) return
+    const observer = new IntersectionObserver(([entry]) => setBuyVisible(entry.isIntersecting))
+    observer.observe(buyButton.current)
+    return () => observer.disconnect()
+  }, [loaded])
   if (resource.error)
     return (
       <div className="container page">
@@ -165,7 +180,7 @@ function ApiProductDetailContent() {
                 </button>
               )}
             </div>
-            <div className="size-options">
+            <div className="size-options" ref={sizes}>
               {[...new Set(product.variants.map((item) => item.size))].map((size) => {
                 const item = product.variants.find(
                   (item) => item.size === size && item.color === activeColor,
@@ -210,15 +225,17 @@ function ApiProductDetailContent() {
             </>
           )}
           <form
+            id="buy-form"
             onSubmit={async (e) => {
               e.preventDefault()
               if (pending || !selected) return
               setPending(true)
               setNotice('')
               try {
+                let subtotal: number
                 if (session.user?.role === 'customer')
-                  await httpApi.addCart(selected.variantId, quantity)
-                else
+                  subtotal = (await httpApi.addCart(selected.variantId, quantity)).selectedSubtotal
+                else {
                   addGuestItem({
                     variantId: selected.variantId,
                     quantity,
@@ -229,7 +246,17 @@ function ApiProductDetailContent() {
                     price: selected.price ?? product.basePrice ?? 0,
                     imageUrl: gallery[0]?.imageUrl ?? null,
                   })
-                setNotice('Đã thêm vào giỏ hàng.')
+                  subtotal = readGuestCart().reduce((sum, i) => sum + i.price * i.quantity, 0)
+                }
+                setAdded({
+                  name: product.name,
+                  imageUrl: gallery[0]?.imageUrl ?? null,
+                  size: selected.size ?? '',
+                  color: selected.color ?? '',
+                  quantity,
+                  price,
+                  subtotal,
+                })
               } catch (error) {
                 setNotice(errorText(error))
               } finally {
@@ -249,7 +276,11 @@ function ApiProductDetailContent() {
               />
             </label>
             {session.user?.role !== 'admin' ? (
-              <button className="button primary" disabled={pending || !selected || available < 1}>
+              <button
+                ref={buyButton}
+                className="button primary"
+                disabled={pending || !selected || available < 1}
+              >
                 {pending ? 'Đang thêm…' : 'Thêm vào giỏ'}
               </button>
             ) : (
@@ -323,6 +354,44 @@ function ApiProductDetailContent() {
         </dialog>
       )}
       <ProductReviews key={productId} id={String(product.productId)} />
+      {!buyVisible && session.user?.role !== 'admin' && product.variants.some(inStock) && (
+        <div className="mobile-buy">
+          <div>
+            <strong>{money(price)}</strong>
+            <small>{selected ? activeColor + ', size ' + selected.size : 'Chưa chọn size'}</small>
+          </div>
+          {selected ? (
+            <button
+              type="submit"
+              form="buy-form"
+              className="button primary"
+              disabled={pending || available < 1}
+            >
+              {pending ? 'Đang thêm…' : 'Thêm vào giỏ'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                sizes.current?.scrollIntoView({ block: 'center' })
+                sizes.current
+                  ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+                  ?.focus({ preventScroll: true })
+              }}
+            >
+              Chọn size
+            </button>
+          )}
+        </div>
+      )}
+      {added && (
+        <AddedToCart
+          item={added}
+          freeShippingThreshold={policies.data?.freeShippingThreshold}
+          onDismiss={() => setAdded(undefined)}
+        />
+      )}
     </div>
   )
 }

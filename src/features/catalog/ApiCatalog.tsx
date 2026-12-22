@@ -2,6 +2,7 @@ import { MoneyInput } from '../../components/MoneyInput'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { ProductFilters } from '../../services'
+import { usePageTitle } from '../../lib/pageTitle'
 import { useApiResource } from '../../useApiResource'
 import type { ApiPage, CatalogCategory, CatalogFacets } from '../../customerTypes'
 import { Link } from 'react-router-dom'
@@ -10,6 +11,7 @@ import { ListingCard, type ListingProduct } from './ListingCard'
 
 import { Notice, Empty } from '../../components/feedback'
 import { Breadcrumb } from '../../components/Breadcrumb'
+import { ProductSkeleton } from '../../components/ProductSkeleton'
 
 function useUrlDraft(value: string) {
   const [draft, setDraft] = useState({ source: value, value })
@@ -70,7 +72,8 @@ export function ApiCatalog() {
     minPrice: params.has('minPrice') ? Number(params.get('minPrice')) : undefined,
     maxPrice: params.has('maxPrice') ? Number(params.get('maxPrice')) : undefined,
     inStock: params.get('inStock') === '1',
-    sort: params.get('sort') || 'newest',
+    // The API puts the best match first when a search has no explicit order.
+    sort: params.get('sort') || (params.get('q') ? '' : 'newest'),
     page: Number(params.get('page') || 1),
   }
   const query = new URLSearchParams(params)
@@ -117,6 +120,7 @@ export function ApiCatalog() {
     setError('')
     setOpen(false)
   }
+  usePageTitle(current?.name)
   return (
     <div className="container page">
       <Breadcrumb title={current?.name ?? 'Sản phẩm'} />
@@ -274,6 +278,7 @@ export function ApiCatalog() {
             <label>
               Sắp xếp{' '}
               <select value={filters.sort} onChange={(e) => change('sort', e.target.value)}>
+                {filters.q && <option value="">Phù hợp nhất</option>}
                 <option value="newest">Mới nhất</option>
                 <option value="price_asc">Giá tăng dần</option>
                 <option value="price_desc">Giá giảm dần</option>
@@ -288,7 +293,7 @@ export function ApiCatalog() {
             </button>
           )}
           {!resource.data && !resource.error ? (
-            <p role="status">Đang tải sản phẩm…</p>
+            <ProductSkeleton count={6} />
           ) : resource.error ? null : page.total ? (
             <div className="product-grid">
               {page.items.map((p) => (

@@ -196,20 +196,45 @@ export function VoucherWallet() {
 
 export function PublicCoupons() {
   const resource = useApiResource<PublicCoupon[]>('/coupons')
-  if (resource.error) return <Notice text={resource.error} />
+  const [copied, setCopied] = useState('')
+  const [error, setError] = useState('')
+  // Offers are an extra on the home page: when they cannot load, the page simply goes without them.
   if (!resource.data?.length) return null
   return (
-    <section className="panel">
-      <h2>Ưu đãi đang có</h2>
-      <div className="form-grid">
-        {resource.data.map((item) => (
-          <div key={item.coupon.couponId}>
-            <strong>{item.coupon.code}</strong>
-            <p>{item.coupon.summary}</p>
-            <small>Hết hạn {dateTime(item.expiresAt)}</small>
-          </div>
+    <section className="section">
+      <div className="section-head">
+        <h2>Mã giảm giá</h2>
+      </div>
+      <div className="voucher-tickets">
+        {resource.data.map(({ coupon, expiresAt }) => (
+          <article className="voucher-ticket" key={coupon.couponId}>
+            <div>
+              <strong>{coupon.code}</strong>
+              <p>{coupon.summary}</p>
+              <small>Dùng đến {new Date(expiresAt).toLocaleDateString('vi-VN')}</small>
+            </div>
+            <button
+              type="button"
+              aria-label={'Sao chép mã ' + coupon.code}
+              onClick={async () => {
+                setError('')
+                try {
+                  await navigator.clipboard.writeText(coupon.code)
+                  setCopied(coupon.code)
+                } catch {
+                  setError('Không sao chép được. Hãy ghi lại mã ' + coupon.code + '.')
+                }
+              }}
+            >
+              {copied === coupon.code ? 'Đã chép' : 'Sao chép'}
+            </button>
+          </article>
         ))}
       </div>
+      <p className="sr-only" role="status">
+        {copied && 'Đã sao chép mã ' + copied}
+      </p>
+      <Notice text={error} />
     </section>
   )
 }

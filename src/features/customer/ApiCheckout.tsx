@@ -242,7 +242,14 @@ function CheckoutCoupons({ cart }: { cart: ApiCart }) {
           >
             <label>
               Địa chỉ nhận hàng
-              <select name="addressId" required defaultValue="">
+              <select
+                key={addresses.data ? 'ready' : 'loading'}
+                name="addressId"
+                required
+                defaultValue={
+                  (addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0])?.addressId ?? ''
+                }
+              >
                 <option value="">Chọn địa chỉ</option>
                 {addresses.data?.map((a) => (
                   <option key={a.addressId} value={a.addressId}>

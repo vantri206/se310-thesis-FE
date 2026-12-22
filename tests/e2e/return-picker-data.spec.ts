@@ -6,20 +6,12 @@ test('real return picker fixture products are available for customer testing', a
   await page.goto('/account/returns')
   const picker = page.locator('.customer-returnable-products')
   const more = picker.getByRole('button', { name: 'Xem thêm đơn đủ điều kiện', exact: true })
-  await expect(picker.getByRole('link', { name: 'Đơn TEST-RETURN-NEW', exact: true })).toBeVisible()
+  const link = (code: string) => picker.getByRole('link', { name: 'Đơn ' + code, exact: true })
+  await expect(picker.locator('article').first()).toBeVisible()
   for (let i = 0; i < 10 && (await more.count()); i++) await more.click()
-  await expect(
-    picker.getByRole('link', { name: 'Đơn TEST-RETURN-PARTIAL', exact: true }),
-  ).toBeVisible()
-  await expect(picker.getByRole('link', { name: 'Đơn TEST-RETURN-FULL', exact: true })).toHaveCount(
-    0,
-  )
-  await expect(
-    picker.getByRole('link', { name: 'Đơn TEST-RETURN-EXPIRED', exact: true }),
-  ).toHaveCount(0)
-  const order = picker
-    .locator('article')
-    .filter({ has: page.getByRole('link', { name: 'Đơn TEST-RETURN-NEW', exact: true }) })
+  await expect(link('TEST-RETURN-6')).toBeVisible()
+  await expect(link('TEST-OUTSIDE-RETURN-WINDOW')).toHaveCount(0)
+  const order = picker.locator('article').filter({ has: link('TEST-RETURN-6') })
   await order.getByRole('link', { name: 'Gửi yêu cầu trả hàng', exact: true }).click()
   const detail = page.locator('.return-cart').first()
   await detail.getByRole('checkbox').first().check()

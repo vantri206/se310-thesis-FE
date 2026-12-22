@@ -1,6 +1,5 @@
 import { dataSource } from '../../api'
-import { PublicCoupons } from '../customer/Benefits'
-import { ApiHomeProducts } from './ApiHomeProducts'
+import { ApiHome } from './ApiHome'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { demoPolicy, money } from '../../domain'
@@ -9,8 +8,11 @@ import * as svc from '../../services'
 import { ProductCard } from '../../components/ProductCard'
 
 export function Home() {
+  return dataSource === 'api' ? <ApiHome /> : <DemoHome />
+}
+
+function DemoHome() {
   svc.useDemoState()
-  const api = dataSource === 'api'
   return (
     <>
       <section className="hero">
@@ -41,30 +43,21 @@ export function Home() {
           <span>Hỗ trợ đổi trả trong {demoPolicy.returnWindowDays} ngày</span>
         </div>
       </div>
-      {api && (
-        <div className="container section">
-          <PublicCoupons />
-        </div>
-      )}
       <section className="container section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">{api ? 'THEMIS COLLECTION' : 'NEW ARRIVALS'}</p>
-            <h2>{api ? 'Áo cho mỗi ngày' : 'Thiết kế mới'}</h2>
+            <p className="eyebrow">NEW ARRIVALS</p>
+            <h2>Thiết kế mới</h2>
           </div>
-          <Link to={api ? '/products?q=áo' : '/products'}>Xem tất cả →</Link>
+          <Link to="/products">Xem tất cả →</Link>
         </div>
-        {api ? (
-          <ApiHomeProducts query="áo" />
-        ) : (
-          <div className="product-grid">
-            {['P17', 'P03', 'P05', 'P14']
-              .map((id) => products.find((product) => product.id === id)!)
-              .map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-          </div>
-        )}
+        <div className="product-grid">
+          {['P17', 'P03', 'P05', 'P14']
+            .map((id) => products.find((product) => product.id === id)!)
+            .map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+        </div>
       </section>
       <section className="container editorial">
         <img
@@ -81,10 +74,7 @@ export function Home() {
             Từ chiếc áo thun quen thuộc đến những lớp phối mới, tìm thiết kế có thể đi cùng bạn qua
             nhiều khoảnh khắc.
           </p>
-          <Link
-            className="button outline"
-            to={api ? '/products?category=1&q=áo+thun' : '/products?category=CAT1'}
-          >
+          <Link className="button outline" to="/products?category=CAT1">
             KHÁM PHÁ ÁO THUN <ArrowRight size={17} />
           </Link>
         </div>
@@ -93,24 +83,14 @@ export function Home() {
         <div className="section-head">
           <div>
             <p className="eyebrow">THEMIS EDIT</p>
-            <h2>
-              {api
-                ? 'Quần dễ phối'
-                : svc.currentUser()?.consentRecommendations
-                  ? 'Gợi ý cho bạn'
-                  : 'Được quan tâm'}
-            </h2>
+            <h2>{svc.currentUser()?.consentRecommendations ? 'Gợi ý cho bạn' : 'Được quan tâm'}</h2>
           </div>
         </div>
-        {api ? (
-          <ApiHomeProducts query="quần" category="3" />
-        ) : (
-          <div className="product-grid">
-            {svc.recommendations().map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        )}
+        <div className="product-grid">
+          {svc.recommendations().map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
       </section>
     </>
   )

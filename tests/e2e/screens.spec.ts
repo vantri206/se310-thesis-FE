@@ -77,12 +77,10 @@ test('all customer account pages render desktop/mobile without runtime errors or
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'overflow /account/' + path + ' width=' + width,
       ).toBe(true)
-      test
-        .info()
-        .annotations.push({
-          type: 'checked-route',
-          description: '/account/' + path + ' ' + width + 'px',
-        })
+      test.info().annotations.push({
+        type: 'checked-route',
+        description: '/account/' + path + ' ' + width + 'px',
+      })
     }
     await page.screenshot({
       path: 'test-results/account-password-' + width + '.png',
@@ -130,12 +128,10 @@ test('all admin routes render desktop/mobile and list requests succeed', async (
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'overflow /admin/' + path + ' width=' + width,
       ).toBe(true)
-      test
-        .info()
-        .annotations.push({
-          type: 'checked-route',
-          description: '/admin/' + path + ' ' + width + 'px',
-        })
+      test.info().annotations.push({
+        type: 'checked-route',
+        description: '/admin/' + path + ' ' + width + 'px',
+      })
     }
     await page.screenshot({ path: 'test-results/admin-password-' + width + '.png', fullPage: true })
   }
@@ -255,7 +251,7 @@ test('guest cart merges after UI registration, guards and unknown pages behave c
     .getByRole('button', { name: variant.size, exact: true })
     .click()
   await page.getByRole('button', { name: 'Thêm vào giỏ', exact: true }).click()
-  await expect(page.getByText('Đã thêm vào giỏ hàng.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Đã thêm vào giỏ', exact: true })).toBeVisible()
   await page.goto('/cart')
   await expect(
     page.getByText('Giá và tồn kho sẽ được kiểm tra lại khi đăng nhập.', { exact: true }),

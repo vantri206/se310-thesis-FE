@@ -65,7 +65,9 @@ test('purchase, payment, delivery, keyboard stars, return and refund through UI'
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.getByRole('button', { name: 'Thêm vào giỏ', exact: true }).click()
-    await expect(page.getByText('Đã thêm vào giỏ hàng.', { exact: true })).toBeVisible()
+    const added = page.getByRole('dialog', { name: 'Đã thêm vào giỏ', exact: true })
+    await expect(added).toBeVisible()
+    await added.getByRole('button', { name: 'Mua tiếp', exact: true }).click()
     await f.call('/cart/items', 'POST', { variantId: f.second.variantId, quantity: 1 }, f.customer)
     await page.getByRole('link', { name: 'Giỏ hàng', exact: true }).click()
     await expect(page.locator('article')).toHaveCount(2)
@@ -74,12 +76,12 @@ test('purchase, payment, delivery, keyboard stars, return and refund through UI'
       .filter({ hasText: f.color.name })
       .filter({ hasNotText: f.color2.name })
       .first()
-    await first.getByRole('button', { name: 'Tăng số lượng', exact: true }).click()
-    await expect(first.getByText('2 sản phẩm', { exact: true })).toBeVisible()
-    await first.getByRole('button', { name: 'Giảm số lượng', exact: true }).click()
-    await expect(first.getByText('1 sản phẩm', { exact: true })).toBeVisible()
+    await first.getByRole('button', { name: /^Tăng số lượng/ }).click()
+    await expect(first.getByRole('group', { name: /^Số lượng/ })).toContainText('2')
+    await first.getByRole('button', { name: /^Giảm số lượng/ }).click()
+    await expect(first.getByRole('group', { name: /^Số lượng/ })).toContainText('1')
     const second = page.locator('article').filter({ hasText: f.color2.name })
-    await second.getByRole('checkbox', { name: 'Chọn thanh toán', exact: true }).click()
+    await second.getByRole('checkbox', { name: /^Chọn thanh toán/ }).click()
     await expect(second.getByRole('checkbox')).not.toBeChecked()
     await expect(page.getByRole('heading', { name: /Đã chọn 1 sản phẩm/ })).toBeVisible()
     await page.getByRole('link', { name: 'Thanh toán', exact: true }).click()
@@ -145,26 +147,25 @@ test('purchase, payment, delivery, keyboard stars, return and refund through UI'
       page.getByText('Cảm ơn bạn! Đánh giá đã được gửi thành công.', { exact: true }),
     ).toBeVisible()
     await page.goto('/account/returns/new?orderCode=' + order.orderCode)
-    await expect(
-      page.getByRole('heading', { name: 'Sản phẩm đủ điều kiện', exact: true }),
-    ).toBeVisible()
-    await page
-      .locator('form')
-      .filter({ has: page.getByRole('heading', { name: 'Sản phẩm đủ điều kiện' }) })
-      .getByRole('spinbutton')
-      .fill('1')
+    const returnForm = page.locator('.return-cart')
+    await returnForm.getByRole('checkbox', { name: /^Chọn trả/ }).check()
     await page.getByRole('combobox', { name: 'Lý do', exact: true }).selectOption('wrong_size')
     await page
-      .getByRole('textbox', { name: 'Mô tả', exact: true })
+      .getByRole('textbox', { name: 'Mô tả lý do', exact: true })
       .fill('QA Browser yêu cầu đổi trả hàng ' + f.suffix)
     const returnedResponse = page.waitForResponse(
       (r) => r.url().endsWith('/api/customers/me/returns') && r.request().method() === 'POST',
     )
-    await page.getByRole('button', { name: 'Gửi yêu cầu', exact: true }).click()
+    await page.getByRole('button', { name: 'Gửi yêu cầu trả hàng', exact: true }).click()
     const returned = await returnedResponse
     expect(returned.ok(), await returned.text()).toBeTruthy()
     const detail = await returned.json()
-    await expect(page).toHaveURL(new RegExp('/account/returns/' + detail.returnCode))
+    await expect(
+      page.getByText('Đã gửi yêu cầu trả hàng cho đơn ' + order.orderCode + '.', { exact: true }),
+    ).toBeVisible()
+    // The coupon took 10.000đ off the only unit, so the refund is what the customer paid.
+    expect(detail.estimatedRefund).toBe(order.subtotal - order.discountAmount)
+    await page.goto('/account/returns/' + detail.returnCode)
     await admin.goto('/admin/returns/' + detail.returnCode)
     for (const action of ['Duyệt yêu cầu', 'Đã nhận hàng', 'Kiểm hàng đạt', 'Xác nhận hoàn tiền']) {
       await admin.getByRole('button', { name: action, exact: true }).click()

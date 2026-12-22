@@ -188,6 +188,7 @@ test('sends the viewed product as a string until it is dismissed or left', async
   await ask('Tìm quần', 2)
   await page.getByRole('link', { name: 'TẤT CẢ', exact: true }).click()
   await expect(page).toHaveURL(/\/products$/)
+  await expect(page.getByRole('heading', { name: 'Tất cả sản phẩm' })).toBeVisible()
   await page.goBack()
   await expect(context).toBeVisible()
   await page.goForward()

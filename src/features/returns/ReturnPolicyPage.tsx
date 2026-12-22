@@ -15,7 +15,7 @@ export function ReturnPolicyPage() {
         </section>
         <section>
           <h2>Gửi yêu cầu</h2>
-          <p>Vào Đơn hàng của tôi, chọn đơn đã giao, sau đó chọn “Yêu cầu trả hàng”. Chọn sản phẩm, số lượng, lý do và mô tả tình trạng. Bạn có thể đính kèm ảnh để hỗ trợ xử lý.</p>
+          <p>Vào Đơn hàng của tôi, chọn đơn đã giao, sau đó chọn “Yêu cầu trả hàng”. Chọn sản phẩm, số lượng, lý do và mô tả rõ tình trạng để shop xử lý nhanh hơn.</p>
         </section>
         <section>
           <h2>Tiền hoàn</h2>

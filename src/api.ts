@@ -546,6 +546,7 @@ const couponMessages: Record<string, string> = {
   COUPON_USED: 'Bạn đã dùng mã này.',
   COUPON_MIN: 'Đơn hàng chưa đạt giá trị tối thiểu.',
   COUPON_NOT_ELIGIBLE: 'Giỏ hàng không thuộc phạm vi áp dụng.',
+  COUPON_FREE_SHIPPING: 'Đơn này đã được miễn phí vận chuyển, bạn nên giữ mã cho lần sau.',
 }
 export const couponMessage = (code?: string | null) => (code ? (couponMessages[code] ?? code) : '')
 export async function downloadCsv(path: string) {

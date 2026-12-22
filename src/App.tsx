@@ -21,12 +21,14 @@ import { ReturnPolicyPage } from './features/returns/ReturnPolicyPage'
 import { Reviews } from './features/reviews/Reviews'
 import { NotFound } from './pages/NotFound'
 import { dataSource } from './api'
+import { RouteTitle } from './lib/RouteTitle'
 import { useRestoreSession } from './useApiSession'
 import { Empty } from './components/feedback'
 import { ApiOrders, ApiOrderDetail, ApiActionableOrders } from './features/customer/ApiOrders'
 import { ChangePassword } from './features/account/ChangePassword'
 import { AdminSuppliers, AdminReceipts, AdminReceiptEditor } from './features/admin/AdminPurchasing'
 import { ApiCatalog } from './features/catalog/ApiCatalog'
+import { SalePage } from './features/catalog/SalePage'
 import { AdminDashboard } from './features/admin/AdminDashboard'
 import { ApiProductDetail, ApiCartPage, ApiMyReviews } from './features/catalog/ApiCommerce'
 import { Notifications, VoucherWallet } from './features/customer/Benefits'
@@ -49,12 +51,14 @@ import {
   AdminCampaignDetail,
 } from './features/admin/AdminCampaigns'
 import './App.css'
+import './features/catalog/storefront.css'
 
 function App() {
   useRestoreSession()
   const api = dataSource === 'api'
   return (
     <BrowserRouter>
+      <RouteTitle />
       <Routes>
         <Route path="/admin" element={<AdminDashboard />}>
           <Route index element={<AdminReports dashboard />} />
@@ -94,6 +98,7 @@ function App() {
         >
           <Route path="/" element={<Home />} />
           <Route path="/products" element={api ? <ApiCatalog /> : <Catalog />} />
+          {api && <Route path="/sale" element={<SalePage />} />}
           <Route
             path="/products/:productId"
             element={api ? <ApiProductDetail /> : <ProductDetail />}

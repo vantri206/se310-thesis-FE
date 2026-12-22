@@ -41,8 +41,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const api = dataSource === 'api'
   const [menu, setMenu] = useState(false)
   const guest = useGuestCart()
-  const policies = useApiResource<typeof demoPolicy>('/storefront/policies', false, api)
+  const policies = useApiResource<
+    typeof demoPolicy & { store?: { address?: string | null; phone?: string | null } }
+  >('/storefront/policies', false, api)
   const policy = policies.data ?? demoPolicy
+  const contact = policies.data?.store
   const cart = useApiResource<ApiCart>('/cart', true, api && apiSession.user?.role === 'customer')
   const categoryResource = useApiResource<CatalogCategory[]>('/categories', false, api)
   const categories: MenuCategory[] = api
@@ -207,6 +210,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div>
             <strong>Themis Fashion Studio</strong>
             <p>Những thiết kế dễ mặc, tinh gọn và phù hợp với nhịp sống mỗi ngày.</p>
+            {contact?.address && <p>{contact.address}</p>}
+            {contact?.phone && (
+              <a href={'tel:' + contact.phone.replace(/[^\d+]/g, '')}>{contact.phone}</a>
+            )}
           </div>
           <div>
             <h4>Khám phá</h4>
@@ -216,8 +223,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div>
             <h4>Hỗ trợ khách hàng</h4>
             <p>
-              Miễn phí vận chuyển từ {money(demoPolicy.freeShippingThreshold)}.<br />
-              Yêu cầu đổi trả trong {demoPolicy.returnWindowDays} ngày sau khi nhận hàng.
+              Miễn phí vận chuyển từ {money(policy.freeShippingThreshold)}.<br />
+              Yêu cầu đổi trả trong {policy.returnWindowDays} ngày sau khi nhận hàng.
             </p>
             <Link to="/policies/returns">Chính sách đổi trả</Link>
           </div>
