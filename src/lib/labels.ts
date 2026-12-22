@@ -67,6 +67,8 @@ export const labels: Record<string, string> = {
   restock: 'Nhập kho',
   adjustment: 'Điều chỉnh',
   return: 'Trả hàng',
+  staff: 'Nhân viên vận hành',
+  admin: 'Quản trị viên',
 }
 export const label = (value: string | null | undefined) => (value ? (labels[value] ?? value) : '—')
 

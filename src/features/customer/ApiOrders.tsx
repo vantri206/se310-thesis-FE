@@ -11,55 +11,11 @@ import {
   CustomerResource,
   CustomerStatus,
   ProductSnapshot,
-  type ProductSnapshotData,
 } from '../../components/CustomerUI'
 import { dateTime, money } from '../../domain'
 import { errorText } from '../../lib/errorText'
 import { label } from '../../lib/labels'
-import type { ApiPage } from '../../customerTypes'
-
-type OrderItem = ProductSnapshotData & {
-  orderItemId: number
-  reviewable: boolean
-  discountAmount: number
-}
-type Order = {
-  orderCode: string
-  status: string
-  placedAt: string
-  totalAmount: number
-  itemCount: number
-  canCancel: boolean
-  canReturn?: boolean
-  returnDeadline?: string | null
-  deliveredAt?: string | null
-  recipientName: string
-  recipientPhone: string
-  addressLine: string
-  ward: string
-  district: string
-  province: string
-  paymentMethod: string
-  paymentStatus: string
-  subtotal: number
-  discountAmount: number
-  shippingFee: number
-  items: OrderItem[]
-  preview: ProductSnapshotData[]
-  timeline: { status: string; note: string; at: string }[]
-  carrier?: string
-  trackingCode?: string
-  customerNote?: string
-  cancelReason?: string
-  couponCode?: string
-  bankTransfer?: {
-    bankName: string
-    accountNumber: string
-    accountName: string
-    transferContent: string
-    amount: number
-  }
-}
+import type { ApiPage, CustomerOrderDetail as Order } from '../../customerTypes'
 const orderTabs = [
   ['all', 'Tất cả'],
   ['active', 'Đang xử lý'],
@@ -389,6 +345,12 @@ export function ApiOrderDetail() {
                 <dt>Vận chuyển</dt>
                 <dd>{money(o.shippingFee)}</dd>
               </div>
+              {(o.shippingDiscount ?? 0) > 0 && (
+                <div>
+                  <dt>Miễn phí vận chuyển (voucher)</dt>
+                  <dd>-{money(o.shippingDiscount!)}</dd>
+                </div>
+              )}
               <div className="grand-total">
                 <dt>Thành tiền</dt>
                 <dd>{money(o.totalAmount)}</dd>

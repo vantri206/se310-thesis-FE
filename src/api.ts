@@ -60,6 +60,10 @@ const sessionScope = baseUrl + '|' + (import.meta.env.VITE_API_PROXY_TARGET || '
 const tokenKey = 'se310:' + sessionScope + ':access-token'
 const expiryKey = tokenKey + ':expiry'
 let token = dataSource === 'api' ? sessionStorage.getItem(tokenKey) : null
+export type UserRole = 'customer' | 'staff' | 'admin'
+export const isBackofficeRole = (role?: string | null): role is 'admin' | 'staff' =>
+  role === 'admin' || role === 'staff'
+
 export type ApiUser = Omit<User, 'password'> & { role: string; email?: string | null }
 type Session = { user: ApiUser | null; loading: boolean; error: string }
 let session: Session = { user: null, loading: !!token, error: '' }
@@ -104,6 +108,8 @@ const fieldMessages: Record<string, string> = {
   occasionIds: 'Chọn ít nhất một công dụng hợp lệ.',
   reasonCode: 'Chọn lý do giảm kho.',
   mediaId: 'Chọn ảnh đã tải lên hợp lệ.',
+  evidenceMediaIds: 'Tối đa 5 ảnh minh chứng hợp lệ.',
+  resetCode: 'Mã xác nhận gồm 6 chữ số không đúng hoặc đã hết hạn.',
   fullName: 'Họ và tên là bắt buộc và tối đa 100 ký tự.',
   phone: 'Nhập số di động Việt Nam, đầu số 03, 05, 07, 08 hoặc 09.',
   email: 'Email không hợp lệ.',
@@ -240,12 +246,18 @@ async function request<T>(
   if (itemErrors.length) message += '\n' + itemErrors.join('\n')
   if (response.status === 401) {
     if (sentToken && token === sentToken) logout()
-    message = authenticated
-      ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-      : 'Số điện thoại hoặc mật khẩu không đúng.'
+    message =
+      path === '/auth/login'
+        ? 'Số điện thoại hoặc mật khẩu không đúng.'
+        : problem.message || 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'
   } else if (response.status === 403) {
     message = 'Tài khoản không có quyền truy cập.'
-  } else if (response.status === 409 && path === '/auth/register') {
+  } else if (
+    response.status === 409 &&
+    (path === '/auth/register' ||
+      path === '/admin/staff' ||
+      path === '/admin/admins')
+  ) {
     message = 'Số điện thoại đã được sử dụng.'
   } else if (response.status === 429) {
     message =
@@ -368,6 +380,26 @@ export const httpApi = {
   login: (phone: string, password: string) => authenticate('/auth/login', { phone, password }),
   register: (input: { fullName: string; phone: string; password: string; email?: string }) =>
     authenticate('/auth/register', input),
+  forgotPassword: (phone: string) =>
+    request<{ message: string }>('/auth/forgot-password', json('POST', { phone: phone.trim() })),
+  resetPassword: (input: { phone: string; resetCode: string; newPassword: string }) =>
+    request<{ message: string }>(
+      '/auth/reset-password',
+      json('POST', {
+        phone: input.phone.trim(),
+        resetCode: input.resetCode.trim(),
+        newPassword: input.newPassword,
+      }),
+    ),
+  uploadReturnEvidence: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request<{ mediaId: number; url: string; width: number; height: number }>(
+      '/customers/me/uploads/images',
+      { method: 'POST', body: formData },
+      true,
+    )
+  },
   logout,
   request,
   customers: (page: number, signal?: AbortSignal) =>

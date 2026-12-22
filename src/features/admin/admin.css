@@ -1009,23 +1009,6 @@ body:has(.admin-shell) {
   border: 1px solid var(--line, #e4e2de);
   border-radius: 8px;
 }
-.admin-shell .admin-upload-zone {
-  display: grid;
-  gap: 10px;
-  padding: 20px;
-  border: 1px dashed #a8a29e;
-  border-radius: 12px;
-  background: #faf9f7;
-  cursor: pointer;
-}
-.admin-shell .admin-upload-zone span {
-  color: #66615b;
-  font-size: 13px;
-}
-.admin-shell .admin-upload-zone:focus-within {
-  outline: 2px solid #635346;
-  outline-offset: 3px;
-}
 .admin-shell .admin-product-media .admin-editor-images {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
 }
@@ -1081,5 +1064,23 @@ body:has(.admin-shell) {
 }
 .admin-shell .admin-edit-form .admin-product-occasions .inline-check {
   flex: 0 1 auto;
+  margin: 0;
+}
+
+/* Themed native controls instead of the browser's default blue. */
+.admin-shell input[type='checkbox'],
+.admin-shell input[type='radio'],
+.admin-shell input[type='range'] {
+  accent-color: var(--primary);
+}
+.admin-shell .admin-editor-images label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.admin-shell .admin-editor-images input[type='radio'] {
+  width: 16px;
+  height: 16px;
   margin: 0;
 }

@@ -30,6 +30,7 @@ export function CustomerOnly() {
       </div>
     )
   if (api && apiSession.user?.role === 'admin') return <Navigate to="/admin" replace />
+  if (api && apiSession.user?.role === 'staff') return <Navigate to="/admin/orders" replace />
   return (api ? apiSession.user : svc.currentUser()) ? (
     <Outlet />
   ) : (

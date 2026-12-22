@@ -101,27 +101,32 @@ const banner = (page: Page) => page.getByRole('region', { name: 'Nổi bật' })
 
 test('banner moves, pauses and links to real products', async ({ page }) => {
   await page.clock.install()
-  await mockApi(page)
+  const featured = [
+    'coolmate-ao-phao-ultrawarm-puffer',
+    'yody-ao-khoac-gio-2-mat',
+    'torano-ao-khoac-da-lon-velora',
+  ]
+  await mockApi(
+    page,
+    products.map((product, i) => ({ ...product, slug: featured[i] ?? null })),
+  )
   await page.goto('/')
   const slide = banner(page).locator('.hero-slide.current')
-  await expect(slide.getByRole('heading')).toHaveText('Mặc đẹp theo cách của bạn')
-  await expect(slide.locator('.hero-tag')).toHaveCount(2)
-  await page.clock.runFor(7100)
-  await expect(slide.getByRole('heading')).toHaveText('Giảm đến 40%')
-  await expect(slide.getByRole('link', { name: /Áo sơ mi mẫu 6/ })).toBeVisible()
+  await expect(slide.getByRole('link', { name: 'Mùa Lễ Hội Giáng Sinh 2026' })).toHaveAttribute(
+    'href',
+    '#campaign-winter',
+  )
+  await page.clock.runFor(6600)
+  await expect(slide.getByRole('heading')).toHaveText('Áo Phao & Layering Giữ Ấm')
+  await expect(slide.locator('.hero-preview-chip')).toHaveCount(3)
+  await expect(slide.locator('.hero-preview-chip').first()).toHaveAttribute('href', '/products/1')
   await banner(page).getByRole('button', { name: 'Tạm dừng banner' }).click()
   await page.mouse.move(0, 0)
   await page.getByRole('link', { name: 'Tài khoản' }).focus()
   await page.clock.runFor(20000)
-  await expect(slide.getByRole('heading')).toHaveText('Giảm đến 40%')
+  await expect(slide.getByRole('heading')).toHaveText('Áo Phao & Layering Giữ Ấm')
   await banner(page).getByRole('button', { name: 'Banner sau' }).click()
-  await expect(slide.getByRole('link', { name: 'Xem đồ đi làm' })).toHaveAttribute(
-    'href',
-    '/products?suitableFor=work',
-  )
-  await expect(slide.locator('.hero-tag').first()).toContainText('Áo sơ mi')
-  await banner(page).getByRole('button', { name: 'Banner trước' }).click()
-  await slide.getByRole('link', { name: 'Xem đồ giảm giá' }).click()
+  await slide.getByRole('link', { name: 'Giảm Giá Sốc Cuối Năm đến 70%' }).click()
   await expect(page).toHaveURL(/\/sale$/)
   await expect(page.locator('.product-card')).toHaveCount(12)
   await expect(page.locator('.photo-badge.sale').first()).toHaveText('-40%')
@@ -134,7 +139,9 @@ test('banner stands still for people who prefer reduced motion', async ({ page }
   await page.goto('/')
   await expect(banner(page).getByRole('button', { name: 'Tự chuyển banner' })).toBeVisible()
   await page.clock.runFor(20000)
-  await expect(banner(page).locator('.current').getByRole('heading')).toContainText('Mặc đẹp')
+  await expect(
+    banner(page).locator('.current').getByRole('link', { name: 'Mùa Lễ Hội Giáng Sinh 2026' }),
+  ).toBeVisible()
 })
 
 test('home sections show sale prices and a voucher that can be copied', async ({
@@ -144,13 +151,17 @@ test('home sections show sale prices and a voucher that can be copied', async ({
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await mockApi(page)
   await page.goto('/')
-  const shelf = page.getByRole('list', { name: 'Sản phẩm đang giảm giá' })
-  await expect(shelf.locator('.product-card')).toHaveCount(10)
-  await expect(shelf.locator('s').first()).toContainText('250.000')
+  const showcase = page.locator('.showcase-section')
+  await expect(showcase.getByRole('tab', { name: 'Giảm giá sốc' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(showcase.locator('.product-card')).toHaveCount(8)
+  await expect(showcase.locator('s').first()).toContainText('250.000')
+  await expect(showcase.getByRole('link', { name: /Xem 12 sản phẩm giảm giá/ })).toBeVisible()
   await page.getByRole('button', { name: 'Sao chép mã XINCHAO' }).click()
   await expect(page.getByText('Đã chép', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('XINCHAO')
-  await expect(page.locator('.style-tiles a')).toHaveCount(2)
 })
 
 test('home without discounts, without products and with a failing API', async ({ page }) => {
@@ -159,9 +170,10 @@ test('home without discounts, without products and with a failing API', async ({
     products.map((item) => ({ ...item, discountPercent: null, compareAtPrice: null })),
   )
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Hàng mới', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Đang giảm giá' })).toHaveCount(0)
-  await expect(banner(page).locator('.hero-slide')).toHaveCount(2)
+  const newestTab = page.getByRole('tab', { name: 'Hàng mới về' })
+  await expect(newestTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Giảm giá sốc', exact: true })).toHaveCount(0)
+  await expect(banner(page).locator('.hero-slide')).toHaveCount(5)
   await page.goto('/sale')
   await expect(page.getByText('Hiện chưa có sản phẩm giảm giá')).toBeVisible()
   await page.unrouteAll()
@@ -175,7 +187,7 @@ test('home without discounts, without products and with a failing API', async ({
   await page.unrouteAll()
   await mockApi(page)
   await page.getByRole('button', { name: 'Thử lại' }).click()
-  await expect(page.getByRole('heading', { name: 'Hàng mới', exact: true })).toBeVisible()
+  await expect(page.locator('.showcase-section .product-card')).toHaveCount(8)
 })
 
 test('adding to the cart confirms the item and the free-shipping gap', async ({ page }) => {
@@ -222,9 +234,8 @@ test('sold-out products come after the ones that can be bought', async ({ page }
     products.map((product, i) => ({ ...product, inStock: i !== 0 })),
   )
   await page.goto('/')
-  const section = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Hàng mới', exact: true }) })
+  await page.getByRole('tab', { name: 'Hàng mới về' }).click()
+  const section = page.locator('.showcase-section')
   await expect(section.locator('.product-grid h3').first()).toHaveText('Áo sơ mi mẫu 2')
   await expect(section.locator('.product-grid h3').filter({ hasText: /mẫu 1$/ })).toHaveCount(0)
 })
@@ -261,7 +272,10 @@ test('every page has its own tab title', async ({ page }) => {
   }
   await page.goto('/products?category=1')
   await expect(page).toHaveTitle(names[0] + ' | Themis Fashion Studio')
-  await page.getByRole('link', { name: 'TẤT CẢ', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Danh mục sản phẩm' })
+    .getByRole('link', { name: 'Tất cả', exact: true })
+    .click()
   await expect(page).toHaveTitle('Sản phẩm | Themis Fashion Studio')
 })
 

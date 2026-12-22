@@ -126,11 +126,7 @@ export function ApiCatalog() {
       <Breadcrumb title={current?.name ?? 'Sản phẩm'} />
       <div className="page-heading">
         <div>
-          <p className="eyebrow">
-            {current ? (group === 'accessory' ? 'PHỤ KIỆN' : 'QUẦN ÁO') : 'THEMIS COLLECTION'}
-          </p>
           <h1>{current?.name ?? 'Tất cả sản phẩm'}</h1>
-          <p>Chọn kiểu dáng, chất liệu và size phù hợp với bạn.</p>
         </div>
         <button className="button outline mobile-filter" onClick={() => setOpen(!open)}>
           Bộ lọc

@@ -6,6 +6,7 @@ import { Profile } from './features/account/Profile'
 import { Addresses } from './features/account/Addresses'
 import { Login } from './features/auth/Login'
 import { Register } from './features/auth/Register'
+import { ForgotPassword } from './features/auth/ForgotPassword'
 import { Home } from './features/catalog/Home'
 import { Catalog } from './features/catalog/Catalog'
 import { ProductDetail } from './features/catalog/ProductDetail'
@@ -29,7 +30,7 @@ import { ChangePassword } from './features/account/ChangePassword'
 import { AdminSuppliers, AdminReceipts, AdminReceiptEditor } from './features/admin/AdminPurchasing'
 import { ApiCatalog } from './features/catalog/ApiCatalog'
 import { SalePage } from './features/catalog/SalePage'
-import { AdminDashboard } from './features/admin/AdminDashboard'
+import { AdminDashboard, AdminOnly } from './features/admin/AdminDashboard'
 import { ApiProductDetail, ApiCartPage, ApiMyReviews } from './features/catalog/ApiCommerce'
 import { Notifications, VoucherWallet } from './features/customer/Benefits'
 import { ApiCheckout } from './features/customer/ApiCheckout'
@@ -61,31 +62,157 @@ function App() {
       <RouteTitle />
       <Routes>
         <Route path="/admin" element={<AdminDashboard />}>
-          <Route index element={<AdminReports dashboard />} />
-          <Route path="reports" element={<AdminReports />} />
-          <Route path="products" element={<AdminProducts />} />
-          <Route path="products/new" element={<AdminProductEditor />} />
-          <Route path="products/:id/edit" element={<AdminProductEditor />} />
-          <Route path="categories" element={<AdminCategories />} />
-          <Route path="attributes" element={<AdminAttributes />} />
-          <Route path="materials" element={<AdminAttributeCatalog kind="materials" />} />
-          <Route path="occasions" element={<AdminAttributeCatalog kind="occasions" />} />
-          <Route path="size-charts" element={<AdminSizeCharts />} />
+          <Route
+            index
+            element={
+              <AdminOnly redirectIndex>
+                <AdminReports dashboard />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <AdminOnly>
+                <AdminReports />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="products"
+            element={
+              <AdminOnly>
+                <AdminProducts />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="products/new"
+            element={
+              <AdminOnly>
+                <AdminProductEditor />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="products/:id/edit"
+            element={
+              <AdminOnly>
+                <AdminProductEditor />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="categories"
+            element={
+              <AdminOnly>
+                <AdminCategories />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="attributes"
+            element={
+              <AdminOnly>
+                <AdminAttributes />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="materials"
+            element={
+              <AdminOnly>
+                <AdminAttributeCatalog kind="materials" />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="occasions"
+            element={
+              <AdminOnly>
+                <AdminAttributeCatalog kind="occasions" />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="size-charts"
+            element={
+              <AdminOnly>
+                <AdminSizeCharts />
+              </AdminOnly>
+            }
+          />
           <Route path="inventory" element={<AdminInventory />} />
-          <Route path="suppliers" element={<AdminSuppliers />} />
-          <Route path="goods-receipts" element={<AdminReceipts />} />
-          <Route path="goods-receipts/new" element={<AdminReceiptEditor />} />
-          <Route path="goods-receipts/:code" element={<AdminReceiptEditor />} />
+          <Route
+            path="suppliers"
+            element={
+              <AdminOnly>
+                <AdminSuppliers />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="goods-receipts"
+            element={
+              <AdminOnly>
+                <AdminReceipts />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="goods-receipts/new"
+            element={
+              <AdminOnly>
+                <AdminReceiptEditor />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="goods-receipts/:code"
+            element={
+              <AdminOnly>
+                <AdminReceiptEditor />
+              </AdminOnly>
+            }
+          />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="orders/:orderCode" element={<AdminOrderDetail />} />
           <Route path="returns" element={<AdminReturns />} />
           <Route path="returns/:returnCode" element={<AdminReturnDetail />} />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="reviews" element={<AdminReviews />} />
-          <Route path="campaigns" element={<AdminCampaigns />} />
-          <Route path="campaigns/new" element={<AdminCampaignForm />} />
-          <Route path="campaigns/:id" element={<AdminCampaignDetail />} />
-          <Route path="admins" element={<CreateAdmin />} />
+          <Route
+            path="campaigns"
+            element={
+              <AdminOnly>
+                <AdminCampaigns />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="campaigns/new"
+            element={
+              <AdminOnly>
+                <AdminCampaignForm />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="campaigns/:id"
+            element={
+              <AdminOnly>
+                <AdminCampaignDetail />
+              </AdminOnly>
+            }
+          />
+          <Route
+            path="admins"
+            element={
+              <AdminOnly>
+                <CreateAdmin />
+              </AdminOnly>
+            }
+          />
           <Route path="password" element={<ChangePassword admin />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -106,6 +233,7 @@ function App() {
           <Route path="/cart" element={api ? <ApiCartPage /> : <CartPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/policies/returns" element={<ReturnPolicyPage />} />
           <Route element={<CustomerOnly />}>
             <Route path="/checkout" element={api ? <ApiCheckout /> : <Checkout />} />

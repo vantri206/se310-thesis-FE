@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminSend, queryString } from '../../adminApi'
 import { useApiResource } from '../../useApiResource'
+import { useApiSession } from '../../useApiSession'
 import type { CustomerDetail, CustomerRow, AdminReview } from '../../adminTypes'
 import type { ApiPage } from '../../customerTypes'
 import { dateTime, money } from '../../domain'
@@ -71,6 +72,7 @@ export function AdminCustomers() {
   )
 }
 function CustomerPanel({ id, changed }: { id: number; changed: () => void }) {
+  const isAdmin = useApiSession().user?.role === 'admin'
   const resource = useApiResource<CustomerDetail>('/admin/customers/' + id, true)
   const [confirming, setConfirming] = useState(false)
   const customer = resource.data
@@ -116,37 +118,41 @@ function CustomerPanel({ id, changed }: { id: number; changed: () => void }) {
               {label(order.status)} · {money(order.totalAmount)}
             </p>
           ))}
-          <button className="button outline" onClick={() => setConfirming(true)}>
-            {customer.status === 'locked' ? 'Mở khóa' : 'Khóa tài khoản'}
-          </button>
-          {confirming && (
-            <AdminForm
-              fields={
-                customer.status === 'locked'
-                  ? []
-                  : [
-                      {
-                        name: 'reason',
-                        label: 'Lý do khóa',
-                        type: 'textarea',
-                        required: true,
-                        min: 10,
-                        max: 300,
-                      },
-                    ]
-              }
-              submit={customer.status === 'locked' ? 'Xác nhận mở khóa' : 'Xác nhận khóa'}
-              onSave={async (values) => {
-                await adminSend(
-                  'POST',
-                  '/customers/' + id + '/' + (customer.status === 'locked' ? 'unlock' : 'lock'),
-                  customer.status === 'locked' ? undefined : values,
-                )
-                setConfirming(false)
-                resource.reload()
-                changed()
-              }}
-            />
+          {isAdmin && (
+            <>
+              <button className="button outline" onClick={() => setConfirming(true)}>
+                {customer.status === 'locked' ? 'Mở khóa' : 'Khóa tài khoản'}
+              </button>
+              {confirming && (
+                <AdminForm
+                  fields={
+                    customer.status === 'locked'
+                      ? []
+                      : [
+                          {
+                            name: 'reason',
+                            label: 'Lý do khóa',
+                            type: 'textarea',
+                            required: true,
+                            min: 10,
+                            max: 300,
+                          },
+                        ]
+                  }
+                  submit={customer.status === 'locked' ? 'Xác nhận mở khóa' : 'Xác nhận khóa'}
+                  onSave={async (values) => {
+                    await adminSend(
+                      'POST',
+                      '/customers/' + id + '/' + (customer.status === 'locked' ? 'unlock' : 'lock'),
+                      customer.status === 'locked' ? undefined : values,
+                    )
+                    setConfirming(false)
+                    resource.reload()
+                    changed()
+                  }}
+                />
+              )}
+            </>
           )}
         </>
       )}

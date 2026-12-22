@@ -1,75 +1,32 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Check, ShoppingBag } from 'lucide-react'
 import { demoPolicy, money } from '../../domain'
+import { errorText } from '../../lib/errorText'
 import { useApiResource } from '../../useApiResource'
+import { useApiSession } from '../../useApiSession'
 import type { CatalogCategory } from '../../customerTypes'
 import { Empty, Notice } from '../../components/feedback'
 import { ProductSkeleton } from '../../components/ProductSkeleton'
 import { PublicCoupons } from '../customer/Benefits'
+import { CampaignSection } from './CampaignSection'
+import { campaignConfigs, heroSlideConfigs, resolveProductsBySlugs } from './campaigns'
 import { HeroCarousel, type HeroSlide } from './HeroCarousel'
 import { ListingCard } from './ListingCard'
+import { addVariantToCart, fetchProductDetail, pickAvailableVariant } from './quickAddCart'
+import { SeasonalBanners } from './SeasonalBanners'
+import { lookFilterTabs, lookItems, looks, type LookTheme } from './lookbook'
 import { inStockFirst, onSale, useStoreProducts, type StoreProduct } from './useStoreProducts'
 
-const styles = [
-  {
-    slug: 'work',
-    title: 'Đi làm',
-    text: 'Gọn gàng từ bàn họp tới quán cà phê.',
-    preferred: /sơ mi/i,
-  },
-  { slug: 'casual', title: 'Đi chơi', text: 'Thoải mái cho cuối tuần.' },
-  { slug: 'sport', title: 'Thể thao', text: 'Nhẹ và thoáng khi vận động.' },
-]
-const suits = (product: StoreProduct, occasion: string) =>
-  (product.occasions ?? []).some((item) => item.slug === occasion)
+type ShowcaseTab = 'sale' | 'newest' | 'featured'
 
-/** Two products from different categories, so a banner shows a pairing rather than the same item twice. */
-function pair(products: StoreProduct[], preferred: RegExp[] = []) {
-  const usable = products.filter((item) => item.inStock && item.image?.imageUrl && item.priceMin)
-  const picked: StoreProduct[] = []
-  const add = (item?: StoreProduct) => {
-    if (item && picked.length < 2 && !picked.some((old) => old.categoryId === item.categoryId))
-      picked.push(item)
-  }
-  preferred.forEach((pattern) => add(usable.find((item) => pattern.test(item.categoryName ?? ''))))
-  usable.forEach(add)
-  return picked
-}
-
-function slidesFrom(products: StoreProduct[]) {
-  const sale = onSale(products)
-  const slides: HeroSlide[] = [
-    {
-      key: 'new',
-      tone: 'blush',
-      title: 'Mặc đẹp theo cách của bạn',
-      text: 'Những mẫu mới nhất vừa lên kệ tại Themis.',
-      cta: 'Xem hàng mới',
-      to: '/products?sort=newest',
-      products: pair(products),
-    },
-    {
-      key: 'sale',
-      tone: 'coral',
-      title: `Giảm đến ${Math.max(...sale.map((item) => item.discountPercent ?? 0))}%`,
-      text: `${sale.length} sản phẩm đang bán thấp hơn giá gốc.`,
-      cta: 'Xem đồ giảm giá',
-      to: '/sale',
-      products: pair(sale),
-    },
-    {
-      key: 'work',
-      tone: 'cocoa',
-      title: 'Đi làm, chọn sẵn một bộ',
-      text: 'Sơ mi, quần dài và những món mặc được cả tuần.',
-      cta: 'Xem đồ đi làm',
-      to: '/products?suitableFor=work',
-      products: pair(
-        products.filter((item) => suits(item, 'work')),
-        [/sơ mi/i, /quần/i],
-      ),
-    },
-  ]
-  return slides.filter((slide) => slide.products.length === 2)
+function buildHeroSlides(products: StoreProduct[]): HeroSlide[] {
+  return heroSlideConfigs.map((slide) => ({
+    ...slide,
+    previewProducts: slide.previewSlugs
+      ? resolveProductsBySlugs(slide.previewSlugs, products)
+      : undefined,
+  }))
 }
 
 function Categories({ products }: { products: StoreProduct[] }) {
@@ -86,7 +43,8 @@ function Categories({ products }: { products: StoreProduct[] }) {
   return (
     <section className="container section">
       <div className="section-head">
-        <h2>Bạn đang tìm gì?</h2>
+        <h2>Danh mục nổi bật</h2>
+        <Link to="/products">Xem tất cả →</Link>
       </div>
       <ul className="shelf category-shelf" tabIndex={0} aria-label="Danh mục sản phẩm">
         {items.map((item) => (
@@ -104,33 +62,238 @@ function Categories({ products }: { products: StoreProduct[] }) {
   )
 }
 
-function Styles({ products }: { products: StoreProduct[] }) {
-  const used = new Set<number>()
-  const tiles = styles.flatMap((style) => {
-    const options = products.filter(
-      (item) => suits(item, style.slug) && item.image?.imageUrl && !used.has(item.categoryId),
-    )
-    const product =
-      options.find((item) => style.preferred?.test(item.categoryName ?? '')) ?? options[0]
-    if (!product) return []
-    used.add(product.categoryId)
-    return [{ ...style, photo: product.image!.imageUrl! }]
-  })
-  if (tiles.length < 2) return null
+/** Unified interactive Lookbook with theme tabs and 1-click "Mua cả bộ" bundle add. */
+function InteractiveLookbook({ products }: { products: StoreProduct[] }) {
+  const [activeTab, setActiveTab] = useState<'all' | LookTheme>('all')
+  const [pendingKey, setPendingKey] = useState<string | null>(null)
+  const [statusByLook, setStatusByLook] = useState<Record<string, { text: string; error?: boolean }>>(
+    {},
+  )
+  const session = useApiSession()
+  const navigate = useNavigate()
+
+  const resolvedLooks = looks
+    .map((look) => ({ ...look, items: lookItems(look, products) }))
+    .filter((look) => look.items.length >= 2)
+
+  if (!resolvedLooks.length) return null
+
+  const filtered =
+    activeTab === 'all' ? resolvedLooks : resolvedLooks.filter((look) => look.theme === activeTab)
+
+  const handleBuyOutfit = async (lookKey: string, items: StoreProduct[]) => {
+    if (pendingKey) return
+    setPendingKey(lookKey)
+    setStatusByLook((prev) => ({ ...prev, [lookKey]: { text: '' } }))
+    try {
+      const details = await Promise.all(items.map((item) => fetchProductDetail(item.productId)))
+      const picks = items.map((item, idx) => {
+        const detail = details[idx]
+        const variant = pickAvailableVariant(detail)
+        return { item, detail, variant }
+      })
+      const available = picks.filter(
+        (entry): entry is { item: StoreProduct; detail: (typeof details)[number]; variant: NonNullable<typeof entry.variant> } =>
+          Boolean(entry.variant),
+      )
+      if (available.length === 0) {
+        setStatusByLook((prev) => ({
+          ...prev,
+          [lookKey]: { text: 'Set đồ hiện tạm hết size khả dụng.', error: true },
+        }))
+        return
+      }
+      for (const entry of available) {
+        const result = await addVariantToCart({
+          product: entry.item,
+          detail: entry.detail,
+          variant: entry.variant,
+          userRole: session.user?.role,
+          quantity: 1,
+        })
+        if (result === 'login_required') {
+          navigate('/login?returnTo=' + encodeURIComponent('/'))
+          return
+        }
+      }
+      setStatusByLook((prev) => ({
+        ...prev,
+        [lookKey]: {
+          text:
+            available.length < items.length
+              ? `Đã thêm ${available.length}/${items.length} món còn hàng ✓`
+              : 'Đã thêm set vào giỏ ✓',
+        },
+      }))
+    } catch (error) {
+      setStatusByLook((prev) => ({
+        ...prev,
+        [lookKey]: { text: errorText(error), error: true },
+      }))
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
   return (
-    <section className="container section">
-      <div className="section-head">
-        <h2>Mua theo dịp</h2>
+    <section className="section lookbook-section" aria-labelledby="lookbook-heading">
+      <div className="container section-head lookbook-head">
+        <div>
+          <span className="section-kicker">LOOKBOOK 2026</span>
+          <h2 id="lookbook-heading">Phối sẵn theo phong cách</h2>
+        </div>
+        <div className="lookbook-tabs" role="tablist" aria-label="Lọc lookbook theo chủ đề">
+          {lookFilterTabs.map((tab) => {
+            const count =
+              tab.key === 'all'
+                ? resolvedLooks.length
+                : resolvedLooks.filter((look) => look.theme === tab.key).length
+            if (tab.key !== 'all' && count === 0) return null
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                className={activeTab === tab.key ? 'active' : ''}
+                onClick={() => setActiveTab(tab.key)}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="style-tiles">
-        {tiles.map((tile) => (
-          <Link key={tile.slug} to={'/products?suitableFor=' + tile.slug}>
-            <img src={tile.photo} alt="" loading="lazy" />
-            <span>
-              <strong>{tile.title}</strong>
-              {tile.text}
-            </span>
-          </Link>
+
+      <div className="container lookbook-grid">
+        {filtered.map((look) => {
+          const total = look.items.reduce((sum, item) => sum + (item.priceMin ?? 0), 0)
+          const status = statusByLook[look.key]
+          const isPending = pendingKey === look.key
+          return (
+            <article key={look.key} className="lookbook-card">
+              <Link className="lookbook-photo" to={'/products?suitableFor=' + look.occasion}>
+                <img src={look.photo} alt={'Bộ đồ ' + look.title} loading="lazy" />
+                <span>
+                  <strong>{look.title}</strong>
+                  <small>{look.text}</small>
+                </span>
+              </Link>
+              <ul className="lookbook-items">
+                {look.items.map((item) => (
+                  <li key={item.productId}>
+                    <Link to={'/products/' + item.productId}>
+                      <img src={item.image?.imageUrl ?? ''} alt="" loading="lazy" />
+                      <span>{item.name}</span>
+                      <strong>{money(item.priceMin!)}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="lookbook-foot">
+                <div>
+                  <small>Trọn bộ {look.items.length} món</small>
+                  <strong>{money(total)}</strong>
+                </div>
+                <button
+                  type="button"
+                  className="button primary lookbook-buy-btn"
+                  disabled={isPending}
+                  onClick={() => void handleBuyOutfit(look.key, look.items)}
+                >
+                  {isPending ? (
+                    'Đang thêm…'
+                  ) : status?.text && !status.error ? (
+                    <>
+                      <Check size={15} aria-hidden="true" /> {status.text}
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={15} aria-hidden="true" /> Mua cả bộ
+                    </>
+                  )}
+                </button>
+              </div>
+              {status?.error && status.text && (
+                <p className="lookbook-error" role="status">
+                  {status.text}
+                </p>
+              )}
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function TabbedShowcase({ products }: { products: StoreProduct[] }) {
+  const sale = onSale(products)
+  const newest = inStockFirst(products)
+  const featured = inStockFirst(
+    [...products].sort((a, b) => (b.ratingCount ?? 0) - (a.ratingCount ?? 0)),
+  )
+  const [tab, setTab] = useState<ShowcaseTab | null>(null)
+  const activeTab: ShowcaseTab = tab ?? (sale.length > 0 ? 'sale' : 'newest')
+
+  if (products.length === 0) return null
+
+  const itemsByTab: Record<ShowcaseTab, StoreProduct[]> = {
+    sale: sale.slice(0, 8),
+    newest: newest.slice(0, 8),
+    featured: featured.slice(0, 8),
+  }
+  const linkByTab: Record<ShowcaseTab, { to: string; label: string }> = {
+    sale: { to: '/sale', label: `Xem ${sale.length} sản phẩm giảm giá →` },
+    newest: { to: '/products?sort=newest', label: 'Xem tất cả hàng mới →' },
+    featured: { to: '/products', label: 'Xem toàn bộ cửa hàng →' },
+  }
+
+  const displayed = itemsByTab[activeTab]
+  const more = linkByTab[activeTab]
+
+  return (
+    <section className="container section showcase-section" aria-labelledby="showcase-heading">
+      <div className="section-head showcase-head">
+        <div>
+          <h2 id="showcase-heading">Khám phá thêm</h2>
+          <div className="showcase-tabs" role="tablist" aria-label="Nhóm sản phẩm">
+            {sale.length > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'sale'}
+                className={activeTab === 'sale' ? 'active' : ''}
+                onClick={() => setTab('sale')}
+              >
+                Giảm giá sốc
+              </button>
+            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'newest'}
+              className={activeTab === 'newest' ? 'active' : ''}
+              onClick={() => setTab('newest')}
+            >
+              Hàng mới về
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'featured'}
+              className={activeTab === 'featured' ? 'active' : ''}
+              onClick={() => setTab('featured')}
+            >
+              Tất cả nổi bật
+            </button>
+          </div>
+        </div>
+        <Link to={more.to}>{more.label}</Link>
+      </div>
+      <div className="product-grid">
+        {displayed.map((product) => (
+          <ListingCard key={product.productId} product={product} />
         ))}
       </div>
     </section>
@@ -142,38 +305,23 @@ export function ApiHome() {
   const policies = useApiResource<typeof demoPolicy>('/storefront/policies')
   const policy = policies.data ?? demoPolicy
   const products = store.products ?? []
-  const slides = slidesFrom(products)
-  const sale = onSale(products)
-  const polo = products.find((item) => /polo/i.test(item.categoryName ?? ''))
+  const slides = buildHeroSlides(products)
+
   return (
     <>
       <h1 className="sr-only">Themis Fashion Studio</h1>
-      {slides.length > 0 ? (
-        <HeroCarousel slides={slides} />
-      ) : (
-        <section className="hero-carousel">
-          <div className="hero-slide blush current">
-            <div className="hero-slide-copy">
-              <h2>Mặc đẹp theo cách của bạn</h2>
-              <p>Những món đồ tinh gọn, dễ phối cho mọi chuyển động thường ngày.</p>
-              <Link className="button hero-slide-cta" to="/products">
-                Xem tất cả sản phẩm
-              </Link>
-            </div>
-            <div className="hero-slide-photos" aria-hidden="true">
-              <i />
-              <i />
-            </div>
-          </div>
-        </section>
-      )}
-      <ul className="container home-promises">
-        <li>Miễn phí vận chuyển từ {money(policy.freeShippingThreshold)}</li>
-        <li>Đổi trả trong {policy.returnWindowDays} ngày</li>
-        <li>Thanh toán khi nhận hàng</li>
-      </ul>
+      <HeroCarousel slides={slides} />
+      <div className="home-promises-bar">
+        <ul className="container home-promises">
+          <li>Miễn phí vận chuyển từ {money(policy.freeShippingThreshold)}</li>
+          <li>Đổi trả trong {policy.returnWindowDays} ngày</li>
+          <li>Thanh toán khi nhận hàng (COD)</li>
+          <li>Chính hãng · Kiểm tra trước khi nhận</li>
+        </ul>
+      </div>
+
       {store.error && (
-        <div className="container">
+        <div className="container section">
           <Notice text={store.error} />
           <button className="button outline" onClick={store.reload}>
             Thử lại
@@ -190,57 +338,21 @@ export function ApiHome() {
           <Empty title="Cửa hàng chưa có sản phẩm" />
         </div>
       )}
+
       <Categories products={products} />
-      {sale.length > 0 && (
-        <section className="container section">
-          <div className="section-head">
-            <h2>Đang giảm giá</h2>
-            <Link to="/sale">Xem {sale.length} sản phẩm</Link>
-          </div>
-          <ul className="shelf product-shelf" tabIndex={0} aria-label="Sản phẩm đang giảm giá">
-            {sale.slice(0, 10).map((product) => (
-              <li key={product.productId}>
-                <ListingCard product={product} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SeasonalBanners />
+
+      {campaignConfigs.map((campaign) => (
+        <CampaignSection key={campaign.id} campaign={campaign} products={products} />
+      ))}
+
+      <InteractiveLookbook products={products} />
+
       <div className="container">
         <PublicCoupons />
       </div>
-      {products.length > 0 && (
-        <section className="container section">
-          <div className="section-head">
-            <h2>Hàng mới</h2>
-            <Link to="/products?sort=newest">Xem tất cả</Link>
-          </div>
-          <div className="product-grid">
-            {inStockFirst(products)
-              .slice(0, 8)
-              .map((product) => (
-                <ListingCard key={product.productId} product={product} />
-              ))}
-          </div>
-        </section>
-      )}
-      <Styles products={products} />
-      {polo && (
-        <section className="container editorial home-editorial">
-          <img
-            src="/images/editorial-coolmate-polo.jpg"
-            alt="Người mẫu mặc áo polo xanh"
-            loading="lazy"
-          />
-          <div className="editorial-copy">
-            <h2>Áo polo, mặc đâu cũng hợp</h2>
-            <p>Đủ lịch sự để đi làm, đủ thoải mái để đi chơi ngay sau đó.</p>
-            <Link className="button outline" to={'/products?category=' + polo.categoryId}>
-              Xem {polo.categoryName?.toLocaleLowerCase('vi')}
-            </Link>
-          </div>
-        </section>
-      )}
+
+      <TabbedShowcase products={products} />
     </>
   )
 }

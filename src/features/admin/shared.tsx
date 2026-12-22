@@ -288,6 +288,7 @@ const filterLabel = (key: string, value: string) => {
     rating: 'Số sao',
     trigger: 'Cách phát',
     groupBy: 'Nhóm theo',
+    role: 'Vai trò',
   }
   if (key === 'lowStock') return 'Chỉ tồn thấp'
   return (

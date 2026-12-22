@@ -27,6 +27,7 @@ export type ProductSnapshotData = {
   quantity?: number
   unitPrice?: number | null
   lineTotal?: number | null
+  discountAmount?: number | null
 }
 export function ProductSnapshot({
   item,
@@ -58,6 +59,11 @@ export function ProductSnapshot({
             ×{item.quantity}
             {item.unitPrice != null && <span> · Đơn giá {money(item.unitPrice)}</span>}
           </p>
+        )}
+        {(item.discountAmount ?? 0) > 0 && (
+          <small className="customer-product-discount">
+            Đã giảm -{money(item.discountAmount!)}
+          </small>
         )}
         {children}
       </div>

@@ -28,12 +28,15 @@ export function Login() {
               if (api) await httpApi.login(phone, password)
               else svc.login(phone, password)
               const target = params.get('returnTo')
+              const role = getSession().user?.role
               navigate(
                 target?.startsWith('/') && !target.startsWith('//')
                   ? target
-                  : api && getSession().user?.role === 'admin'
+                  : api && role === 'admin'
                     ? '/admin'
-                    : '/account/profile',
+                    : api && role === 'staff'
+                      ? '/admin/orders'
+                      : '/account/profile',
               )
             } catch (error) {
               setNotice(errorText(error))
@@ -71,6 +74,9 @@ export function Login() {
             Đăng nhập
           </button>
         </form>
+        <p className="auth-foot">
+          <Link to="/forgot-password">Quên mật khẩu?</Link>
+        </p>
         <p className="auth-foot">
           Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
         </p>

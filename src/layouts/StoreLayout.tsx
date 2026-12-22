@@ -5,7 +5,7 @@ import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-rea
 import { demoPolicy, money } from '../domain'
 import { categories as demoCategories } from '../seed'
 import { useApiResource } from '../useApiResource'
-import { dataSource, type ApiCart } from '../api'
+import { dataSource, isBackofficeRole, type ApiCart } from '../api'
 import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
 import { useGuestCart } from '../guestCart'
@@ -19,20 +19,26 @@ type MenuCategory = {
   gender: 'male' | 'female' | 'unisex'
   imageUrl?: string | null
 }
-type MenuTab = 'male' | 'female' | 'accessory'
-// One tab per gender that has clothing, then accessories (Uniqlo / Coolmate style).
-const menuTabs: { key: MenuTab; label: string; matches: (c: MenuCategory) => boolean }[] = [
+type MenuTab = 'clothing' | 'accessory'
+
+const menuTabs: {
+  key: MenuTab
+  label: string
+  fallbackHref: string
+  matches: (c: MenuCategory) => boolean
+}[] = [
   {
-    key: 'male',
-    label: 'Nam',
-    matches: (c) => c.group === 'clothing' && c.gender !== 'female',
+    key: 'clothing',
+    label: 'Áo & Quần',
+    fallbackHref: '/products',
+    matches: (c) => c.group === 'clothing',
   },
   {
-    key: 'female',
-    label: 'Nữ',
-    matches: (c) => c.group === 'clothing' && c.gender !== 'male',
+    key: 'accessory',
+    label: 'Phụ kiện',
+    fallbackHref: '/products?q=phụ+kiện',
+    matches: (c) => c.group === 'accessory',
   },
-  { key: 'accessory', label: 'Phụ kiện', matches: (c) => c.group === 'accessory' },
 ]
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -78,18 +84,90 @@ export function Layout({ children }: { children: React.ReactNode }) {
       ? (cart.data?.totalQuantity ?? 0)
       : guest.reduce((sum, i) => sum + i.quantity, 0)
     : svc.getCart().items.reduce((n, x) => n + x.quantity, 0)
+
   return (
     <>
       <div className="announcement-bar">
-        <span>Miễn phí vận chuyển cho đơn từ {money(policy.freeShippingThreshold)}</span>
-        <span>Đổi trả trong {policy.returnWindowDays} ngày</span>
+        <span>Ưu đãi cuối năm đến 70% · Miễn phí vận chuyển đơn từ 500.000đ · Đổi trả trong 7 ngày</span>
       </div>
       <header className="header">
         <div className="container header-inner">
-          <Link className="brand" to="/">
+          <Link className="brand" to="/" onClick={closeMenus}>
             THEMIS
             <small>FASHION STUDIO</small>
           </Link>
+          <nav
+            className={menu ? 'nav open' : 'nav'}
+            aria-label="Danh mục sản phẩm"
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape' || !openGroup) return
+              const trigger = document.getElementById('menu-trigger-' + openGroup)
+              setOpenGroup(null)
+              trigger?.focus()
+            }}
+          >
+            <Link to="/products" onClick={closeMenus}>
+              Tất cả
+            </Link>
+            {menuTabs.map((group) => {
+              const items = categories.filter(group.matches)
+              if (items.length === 0) {
+                return (
+                  <Link key={group.key} to={group.fallbackHref} onClick={closeMenus}>
+                    {group.label}
+                  </Link>
+                )
+              }
+              const open = openGroup === group.key
+              return (
+                <div
+                  key={group.key}
+                  className={open ? 'mega open' : 'mega'}
+                  // Hover opens the panel for mouse users only; touch relies on the button tap.
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setOpenGroup(group.key)}
+                  onPointerLeave={(e) => e.pointerType === 'mouse' && setOpenGroup(null)}
+                >
+                  <button
+                    id={'menu-trigger-' + group.key}
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={'menu-panel-' + group.key}
+                    onClick={(e) =>
+                      // A mouse click lands after hover already opened the panel: keep it open.
+                      setOpenGroup(
+                        (e.nativeEvent as PointerEvent).pointerType === 'mouse' || !open
+                          ? group.key
+                          : null,
+                      )
+                    }
+                  >
+                    {group.label}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                  <div className="mega-panel" id={'menu-panel-' + group.key} hidden={!open}>
+                    <ul className="mega-grid">
+                      {items.map((c) => (
+                        <li key={c.id}>
+                          <Link to={`/products?category=${c.id}`} onClick={closeMenus}>
+                            <span className="mega-photo">
+                              {c.imageUrl && <img src={c.imageUrl} alt="" loading="lazy" />}
+                            </span>
+                            {c.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )
+            })}
+            <Link to="/products?sort=newest" onClick={closeMenus}>
+              Hàng mới
+            </Link>
+            <Link className="nav-sale" to={api ? '/sale' : '/products'} onClick={closeMenus}>
+              Sale cuối năm
+            </Link>
+          </nav>
           <form
             className={mobileSearch ? 'header-search mobile-open' : 'header-search'}
             onSubmit={(e) => {
@@ -100,12 +178,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <input
               aria-label="Tìm sản phẩm"
-              placeholder="Bạn đang tìm gì?"
+              placeholder="Tìm áo phao, blazer, quần..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             <button aria-label="Tìm kiếm">
-              <Search size={19} />
+              <Search size={17} />
             </button>
           </form>
           <div className="header-actions">
@@ -115,93 +193,32 @@ export function Layout({ children }: { children: React.ReactNode }) {
               aria-label="Mở tìm kiếm"
               onClick={() => setMobileSearch(!mobileSearch)}
             >
-              <Search />
+              <Search size={20} />
             </button>
             <Link
               aria-label="Tài khoản"
               title={user ? user.fullName : 'Đăng nhập'}
               to={user ? '/account/profile' : '/login'}
             >
-              <UserRound />
+              <UserRound size={20} />
               <span>{user ? user.fullName : 'Tài khoản'}</span>
             </Link>
             <Link aria-label="Giỏ hàng" className="cart-link" to="/cart">
-              <ShoppingBag />
+              <ShoppingBag size={20} />
               <span>Giỏ hàng</span>
               <b>{cartCount}</b>
             </Link>
             <button className="menu-toggle" aria-label="Mở menu" onClick={() => setMenu(!menu)}>
-              {menu ? <X /> : <Menu />}
+              {menu ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
-        <nav
-          className={menu ? 'nav open' : 'nav'}
-          aria-label="Danh mục sản phẩm"
-          onKeyDown={(e) => {
-            if (e.key !== 'Escape' || !openGroup) return
-            const trigger = document.getElementById('menu-trigger-' + openGroup)
-            setOpenGroup(null)
-            trigger?.focus()
-          }}
-        >
-          <Link to="/products" onClick={closeMenus}>
-            TẤT CẢ
-          </Link>
-          {menuTabs.map((group) => {
-            const items = categories.filter(group.matches)
-            if (items.length === 0) return null
-            const open = openGroup === group.key
-            return (
-              <div
-                key={group.key}
-                className={open ? 'mega open' : 'mega'}
-                // Hover opens the panel for mouse users only; touch relies on the button tap.
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setOpenGroup(group.key)}
-                onPointerLeave={(e) => e.pointerType === 'mouse' && setOpenGroup(null)}
-              >
-                <button
-                  id={'menu-trigger-' + group.key}
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={'menu-panel-' + group.key}
-                  onClick={(e) =>
-                    // A mouse click lands after hover already opened the panel: keep it open.
-                    setOpenGroup(
-                      (e.nativeEvent as PointerEvent).pointerType === 'mouse' || !open
-                        ? group.key
-                        : null,
-                    )
-                  }
-                >
-                  {group.label.toLocaleUpperCase('vi')}
-                  <ChevronDown size={14} aria-hidden="true" />
-                </button>
-                <div className="mega-panel" id={'menu-panel-' + group.key} hidden={!open}>
-                  <ul className="mega-grid">
-                    {items.map((c) => (
-                      <li key={c.id}>
-                        <Link to={`/products?category=${c.id}`} onClick={closeMenus}>
-                          <span className="mega-photo">
-                            {c.imageUrl && <img src={c.imageUrl} alt="" loading="lazy" />}
-                          </span>
-                          {c.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )
-          })}
-          <Link to="/products?sort=newest" onClick={closeMenus}>
-            HÀNG MỚI
-          </Link>
-        </nav>
       </header>
-      {api && apiSession.user?.role === 'admin' && (
+      {api && isBackofficeRole(apiSession.user?.role) && (
         <div className="container">
-          <Link to="/admin">Trang quản trị</Link>
+          <Link to={apiSession.user?.role === 'admin' ? '/admin' : '/admin/orders'}>
+            {apiSession.user?.role === 'admin' ? 'Trang quản trị' : 'Trang vận hành'}
+          </Link>
         </div>
       )}
       <main>{children}</main>

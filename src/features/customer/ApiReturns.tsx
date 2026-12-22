@@ -1,3 +1,4 @@
+import { UploadZone } from '../../components/UploadZone'
 import { CartLine } from '../../components/CartProductInfo'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -130,6 +131,97 @@ function ReturnableProducts({
     </section>
   )
 }
+const MAX_EVIDENCE_IMAGES = 5
+const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
+const ALLOWED_EVIDENCE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+
+type EvidenceImage = { mediaId: number; url: string }
+function ReturnEvidenceField({
+  evidence,
+  onChange,
+  uploading,
+  onUploading,
+  pending,
+  onError,
+}: {
+  evidence: EvidenceImage[]
+  onChange: (next: EvidenceImage[]) => void
+  uploading: boolean
+  onUploading: (value: boolean) => void
+  pending: boolean
+  onError: (message: string) => void
+}) {
+  const handleEvidenceFiles = async (files: FileList | null) => {
+    if (!files?.length || uploading) return
+    const remaining = MAX_EVIDENCE_IMAGES - evidence.length
+    if (remaining <= 0) {
+      onError('Chỉ được tải lên tối đa 5 ảnh minh chứng.')
+      return
+    }
+    const picked = Array.from(files).slice(0, remaining)
+    for (const file of picked) {
+      if (!ALLOWED_EVIDENCE_TYPES.has(file.type)) {
+        onError('Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP.')
+        return
+      }
+      if (file.size > MAX_EVIDENCE_BYTES) {
+        onError('Mỗi ảnh minh chứng tối đa 5 MB.')
+        return
+      }
+    }
+    onUploading(true)
+    onError(files.length > remaining ? 'Chỉ lấy tối đa 5 ảnh minh chứng.' : '')
+    try {
+      const uploaded: { mediaId: number; url: string }[] = []
+      for (const file of picked) {
+        const res = await httpApi.uploadReturnEvidence(file)
+        uploaded.push({ mediaId: res.mediaId, url: res.url })
+      }
+      onChange([...evidence, ...uploaded].slice(0, MAX_EVIDENCE_IMAGES))
+    } catch (err) {
+      onError(errorText(err))
+    } finally {
+      onUploading(false)
+    }
+  }
+  return (
+    <div className="return-evidence-upload">
+      <UploadZone
+        title="Ảnh minh chứng (tùy chọn)"
+        hint={`JPEG, PNG, WebP, tối đa 5 MB mỗi ảnh. Đã tải ${evidence.length}/${MAX_EVIDENCE_IMAGES} ảnh.`}
+        busy={uploading}
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        disabled={uploading || pending || evidence.length >= MAX_EVIDENCE_IMAGES}
+        onChange={(e) => {
+          const input = e.currentTarget
+          void handleEvidenceFiles(input.files).finally(() => {
+            input.value = ''
+          })
+        }}
+      />
+      {evidence.length > 0 && (
+        <div className="return-evidence-grid">
+          {evidence.map((img) => (
+            <div key={img.mediaId} className="return-evidence-item">
+              <a href={img.url} target="_blank" rel="noreferrer" className="return-evidence-thumb">
+                <img src={img.url} alt={'Ảnh minh chứng ' + img.mediaId} />
+              </a>
+              <button
+                type="button"
+                className="button outline"
+                disabled={uploading || pending}
+                onClick={() => onChange(evidence.filter((item) => item.mediaId !== img.mediaId))}
+              >
+                Xóa
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 function ReturnableProductOrder({
   order,
   onSubmitted,
@@ -148,6 +240,8 @@ function ReturnableProductOrder({
   const [selected, setSelected] = useState<Record<number, boolean>>({})
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [evidence, setEvidence] = useState<EvidenceImage[]>([])
+  const [uploading, setUploading] = useState(false)
   const data = resource.data
   const checked = (id: number) =>
     selected[id] ??
@@ -223,7 +317,7 @@ function ReturnableProductOrder({
         <form
           onSubmit={async (event) => {
             event.preventDefault()
-            if (pending) return
+            if (pending || uploading) return
             if (!chosen.length) {
               setError('Chọn ít nhất một sản phẩm cần trả.')
               return
@@ -244,11 +338,18 @@ function ReturnableProductOrder({
                       orderItemId: item.orderItemId,
                       quantity: quantity(item.orderItemId),
                     })),
+                    ...(evidence.length > 0
+                      ? { evidenceMediaIds: evidence.map((img) => img.mediaId) }
+                      : {}),
                   }),
                 },
                 true,
               )
+              setEvidence([])
+              setSelected({})
+              setQuantities({})
               onSubmitted()
+              resource.reload()
             } catch (error) {
               setError(errorText(error))
             } finally {
@@ -331,12 +432,20 @@ function ReturnableProductOrder({
               />
             </label>
           </fieldset>
+          <ReturnEvidenceField
+            evidence={evidence}
+            onChange={setEvidence}
+            uploading={uploading}
+            onUploading={setUploading}
+            pending={pending}
+            onError={setError}
+          />
           <Notice text={error} />
           <div className="customer-order-actions">
             <span>
               Đã chọn {chosen.length} mặt hàng · Dự kiến hoàn <strong>{money(total)}</strong>
             </span>
-            <button className="button primary" disabled={pending || !chosen.length}>
+            <button className="button primary" disabled={pending || uploading || !chosen.length}>
               {pending ? 'Đang gửi…' : 'Gửi yêu cầu trả hàng'}
             </button>
           </div>
@@ -381,6 +490,24 @@ export function ReturnContents({ detail }: { detail: ReturnDetail }) {
       <p>Tổng dự kiến hoàn {money(detail.estimatedRefund)}</p>
       {detail.refundAmount !== null && <p>Đã hoàn {money(detail.refundAmount)}</p>}
       {detail.rejectReason && <Notice text={detail.rejectReason} />}
+      {(detail.evidenceImages?.length ?? 0) > 0 && (
+        <div className="return-evidence-section">
+          <h2>Ảnh minh chứng</h2>
+          <div className="return-evidence-grid">
+            {detail.evidenceImages!.map((img) => (
+              <a
+                key={img.mediaId}
+                href={img.url}
+                target="_blank"
+                rel="noreferrer"
+                className="return-evidence-thumb"
+              >
+                <img src={img.url} alt={'Ảnh minh chứng ' + img.mediaId} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <h2>Lịch sử xử lý</h2>
       {detail.events.map((event, index) => (
         <p key={index}>

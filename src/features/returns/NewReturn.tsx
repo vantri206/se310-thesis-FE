@@ -1,3 +1,4 @@
+import { UploadZone } from '../../components/UploadZone'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { dateTime, returnLabels } from '../../domain'
@@ -121,15 +122,13 @@ export function NewReturn() {
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <label>
-            Ảnh bằng chứng (tùy chọn)
-            <input
-              type="file"
+          <UploadZone
+              title="Ảnh bằng chứng (tùy chọn)"
+              hint="Ảnh thể hiện tình trạng sản phẩm."
               accept="image/*"
               multiple
               onChange={(e) => setEvidenceNames(Array.from(e.target.files || []).map((file) => file.name))}
             />
-          </label>
           <p className="muted">
             {evidenceNames.length ? evidenceNames.join(', ') : 'Có thể chọn ảnh thể hiện tình trạng sản phẩm.'}
           </p>

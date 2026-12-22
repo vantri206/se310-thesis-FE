@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { adminSend, adminUpload, queryString } from '../../adminApi'
 import { useApiResource } from '../../useApiResource'
 import { AdminModal as Modal } from './shared'
+import { UploadZone } from '../../components/UploadZone'
 import { Notice } from '../../components/feedback'
 import { errorText } from '../../lib/errorText'
 import { label, options } from '../../lib/labels'
@@ -405,49 +406,47 @@ function ImageEditor({ product, reload }: { product: AdminProduct; reload: () =>
           </div>
         ))}
       </div>
-      <label className="admin-upload-zone">
-        <strong>Thêm ảnh sản phẩm</strong>
-        <span>Chọn nhiều ảnh JPEG, PNG hoặc WebP, tối đa 20 MB mỗi ảnh.</span>
-        <input
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          disabled={pending}
-          onChange={async (e) => {
-            const input = e.currentTarget
-            const files = Array.from(input.files ?? [])
-            if (!files.length) return
-            setPending(true)
-            setError('')
-            const errors: string[] = []
-            const notes: string[] = []
-            for (const file of files) {
-              try {
-                if (file.size > 20 * 1024 * 1024) throw Error('Ảnh vượt 20 MB.')
-                const uploaded = await adminUpload(file)
-                notes.push(...(uploaded.warnings ?? []))
-                setImages((rows) => [
-                  ...rows,
-                  {
-                    isPrimary: rows.length === 0,
-                    url: uploaded.url,
-                    mediaId: uploaded.mediaId,
-                    altText: product.name,
-                    colorId: null,
-                    sortOrder: rows.length,
-                  },
-                ])
-              } catch (e) {
-                errors.push(file.name + ': ' + errorText(e))
-              }
+      <UploadZone
+        title="Thêm ảnh sản phẩm"
+        hint="Kéo thả hoặc chọn nhiều ảnh JPEG, PNG, WebP, tối đa 20 MB mỗi ảnh."
+        busy={pending}
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        disabled={pending}
+        onChange={async (e) => {
+          const input = e.currentTarget
+          const files = Array.from(input.files ?? [])
+          if (!files.length) return
+          setPending(true)
+          setError('')
+          const errors: string[] = []
+          const notes: string[] = []
+          for (const file of files) {
+            try {
+              if (file.size > 20 * 1024 * 1024) throw Error('Ảnh vượt 20 MB.')
+              const uploaded = await adminUpload(file)
+              notes.push(...(uploaded.warnings ?? []))
+              setImages((rows) => [
+                ...rows,
+                {
+                  isPrimary: rows.length === 0,
+                  url: uploaded.url,
+                  mediaId: uploaded.mediaId,
+                  altText: product.name,
+                  colorId: null,
+                  sortOrder: rows.length,
+                },
+              ])
+            } catch (e) {
+              errors.push(file.name + ': ' + errorText(e))
             }
-            setError(errors.join('\n'))
-            setWarnings(notes)
-            input.value = ''
-            setPending(false)
-          }}
-        />
-      </label>
+          }
+          setError(errors.join('\n'))
+          setWarnings(notes)
+          input.value = ''
+          setPending(false)
+        }}
+      />
       <div className="button-row">
         <button
           className="button outline"

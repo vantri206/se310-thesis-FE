@@ -206,12 +206,24 @@ export function AdminOrderDetail() {
                 },
                 { label: 'Số lượng', render: (row) => row.quantity },
                 { label: 'Đơn giá', render: (row) => money(row.unitPrice) },
-                { label: 'Thành tiền', render: (row) => money(row.lineTotal) },
+                {
+                  label: 'Thành tiền',
+                  render: (row) => (
+                    <>
+                      {money(row.lineTotal)}
+                      {(row.discountAmount ?? 0) > 0 && (
+                        <small>Đã giảm -{money(row.discountAmount!)}</small>
+                      )}
+                    </>
+                  ),
+                },
               ]}
             />
             <p>
               Tạm tính {money(order.subtotal)} · Giảm giá {money(order.discountAmount)} · Phí giao{' '}
               {money(order.shippingFee)}
+              {(order.shippingDiscount ?? 0) > 0 &&
+                ` · Miễn phí vận chuyển (voucher) -${money(order.shippingDiscount!)}`}
             </p>
             <h2>Tổng {money(order.totalAmount)}</h2>
             <div className="button-row">

@@ -186,7 +186,7 @@ test('sends the viewed product as a string until it is dismissed or left', async
   await panel(page).getByRole('button', { name: 'Bỏ sản phẩm khỏi câu hỏi' }).click()
   await expect(context).toBeHidden()
   await ask('Tìm quần', 2)
-  await page.getByRole('link', { name: 'TẤT CẢ', exact: true }).click()
+  await page.getByRole('link', { name: 'Tất cả', exact: true }).click()
   await expect(page).toHaveURL(/\/products$/)
   await expect(page.getByRole('heading', { name: 'Tất cả sản phẩm' })).toBeVisible()
   await page.goBack()

@@ -69,6 +69,7 @@ export type ReturnDetail = ReturnRow & {
   reason: string
   description: string
   items: ReturnItem[]
+  evidenceImages?: { mediaId: number; url: string }[]
   refundAmount: number | null
   refundReference: string | null
   rejectReason: string | null
@@ -110,4 +111,59 @@ export type CatalogFacets = {
   priceMin: number | null
   priceMax: number | null
   productCount: number
+}
+export type CustomerOrderItemSnapshot = {
+  productId?: number | string | null
+  productName?: string | null
+  imageUrl?: string | null
+  size?: string | null
+  color?: string | null
+  sku?: string | null
+  quantity?: number
+  unitPrice?: number | null
+  lineTotal?: number | null
+  discountAmount?: number | null
+}
+export type CustomerOrderItem = CustomerOrderItemSnapshot & {
+  orderItemId: number
+  reviewable: boolean
+  discountAmount: number
+}
+export type CustomerOrderDetail = {
+  orderCode: string
+  status: string
+  placedAt: string
+  totalAmount: number
+  itemCount: number
+  canCancel: boolean
+  canReturn?: boolean
+  returnDeadline?: string | null
+  deliveredAt?: string | null
+  recipientName: string
+  recipientPhone: string
+  addressLine: string
+  ward: string
+  district: string
+  province: string
+  paymentMethod: string
+  paymentStatus: string
+  subtotal: number
+  discountAmount: number
+  shippingFee: number
+  shippingDiscount?: number
+  items: CustomerOrderItem[]
+  preview: CustomerOrderItemSnapshot[]
+  timeline: { status: string; note: string; at: string }[]
+  carrier?: string
+  trackingCode?: string
+  customerNote?: string
+  cancelReason?: string
+  couponCode?: string
+  bankTransfer?: {
+    bankName: string
+    accountNumber: string
+    accountName: string
+    transferContent: string
+    amount: number
+  }
 }

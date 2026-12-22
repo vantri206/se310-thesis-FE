@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApiResource } from '../../useApiResource'
+import { useApiSession } from '../../useApiSession'
 import { adminSend, queryString } from '../../adminApi'
 import type { ApiPage } from '../../customerTypes'
 import type { InventoryRow, Movement } from '../../adminTypes'
@@ -10,6 +11,7 @@ import { label } from '../../lib/labels'
 import { AdminForm, DataTable, Filters, Pager, ResourceState, StatusSelect } from './shared'
 
 export function AdminInventory() {
+  const isAdmin = useApiSession().user?.role === 'admin'
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const resource = useApiResource<ApiPage<InventoryRow>>(
@@ -20,9 +22,11 @@ export function AdminInventory() {
   return (
     <>
       <h1>Tồn kho</h1>
-      <Link className="button primary" to="/admin/goods-receipts/new">
-        Nhập hàng tăng tồn kho
-      </Link>
+      {isAdmin && (
+        <Link className="button primary" to="/admin/goods-receipts/new">
+          Nhập hàng tăng tồn kho
+        </Link>
+      )}
       <Filters
         live
         query={query}
@@ -87,11 +91,14 @@ export function AdminInventory() {
                 label: 'Thao tác',
                 render: (row) => (
                   <div className="admin-row-actions">
-                    {[
-                      ['adjust', 'Điều chỉnh'],
-                      ['threshold', 'Ngưỡng'],
-                      ['history', 'Lịch sử'],
-                    ].map(([tab, title]) => (
+                    {(isAdmin
+                      ? [
+                          ['adjust', 'Điều chỉnh'],
+                          ['threshold', 'Ngưỡng'],
+                          ['history', 'Lịch sử'],
+                        ]
+                      : [['history', 'Lịch sử']]
+                    ).map(([tab, title]) => (
                       <button key={tab} onClick={() => setSelected({ row, tab })}>
                         {title}
                       </button>
@@ -106,7 +113,7 @@ export function AdminInventory() {
       )}
       {selected && (
         <Modal title={selected.row.sku} onDismiss={() => setSelected(undefined)}>
-          {selected.tab === 'history' ? (
+          {selected.tab === 'history' || !isAdmin ? (
             <MovementHistory id={selected.row.variantId} />
           ) : (
             <AdminForm

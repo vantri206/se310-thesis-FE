@@ -1,14 +1,23 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { downloadCsv, httpApi } from '../../api'
+import { downloadCsv } from '../../api'
 import { useApiResource } from '../../useApiResource'
-import { queryString } from '../../adminApi'
+import { adminSend, queryString } from '../../adminApi'
 import { dateTime, money } from '../../domain'
 import { errorText } from '../../lib/errorText'
 import { label } from '../../lib/labels'
 import { Notice } from '../../components/feedback'
-import { AdminForm, DataTable, Filters, ResourceState } from './shared'
-import type { Dashboard, Report } from '../../adminTypes'
+import {
+  AdminForm,
+  AdminModal as Modal,
+  DataTable,
+  Filters,
+  Pager,
+  ResourceState,
+  StatusSelect,
+} from './shared'
+import type { ApiPage } from '../../customerTypes'
+import type { Dashboard, Report, StaffAccount } from '../../adminTypes'
 
 export function AdminReports({ dashboard = false }: { dashboard?: boolean }) {
   const [query, setQuery] = useState('')
@@ -323,26 +332,165 @@ export function AdminReports({ dashboard = false }: { dashboard?: boolean }) {
 }
 export function CreateAdmin() {
   const [notice, setNotice] = useState('')
+  const [page, setPage] = useState(1)
+  const [query, setQuery] = useState('')
+  const [selectedStaff, setSelectedStaff] = useState<StaffAccount>()
+  const staffResource = useApiResource<ApiPage<StaffAccount>>(
+    '/admin/staff?' + query + '&page=' + page + '&pageSize=20',
+    true,
+  )
   return (
     <>
-      <h1>Tạo quản trị viên</h1>
+      <h1>Quản lý nhân sự &amp; quản trị</h1>
       <Notice text={notice} />
-      <AdminForm
-        fields={[
-          { name: 'fullName', label: 'Họ và tên', required: true, min: 2, max: 100 },
-          { name: 'phone', label: 'Số điện thoại', required: true },
-          { name: 'email', label: 'Email', type: 'email' },
-          { name: 'password', label: 'Mật khẩu', type: 'password', required: true, min: 8 },
-        ]}
-        onSave={async (values) => {
-          await httpApi.request(
-            '/admin/admins',
-            { method: 'POST', body: JSON.stringify(values) },
-            true,
-          )
-          setNotice('Đã tạo quản trị viên.')
-        }}
-      />
+      <section className="panel">
+        <h2>Tạo tài khoản nội bộ</h2>
+        <AdminForm
+          initial={{ role: 'admin' }}
+          fields={[
+            {
+              name: 'role',
+              label: 'Vai trò',
+              required: true,
+              options: [
+                { value: 'admin', label: 'Quản trị viên (Admin)' },
+                { value: 'staff', label: 'Nhân viên vận hành (Staff)' },
+              ],
+            },
+            { name: 'fullName', label: 'Họ và tên', required: true, min: 2, max: 100 },
+            { name: 'phone', label: 'Số điện thoại', required: true },
+            { name: 'email', label: 'Email', type: 'email' },
+            { name: 'password', label: 'Mật khẩu', type: 'password', required: true, min: 8 },
+          ]}
+          submit="Tạo tài khoản"
+          onSave={async (values) => {
+            const isStaff = values.role === 'staff'
+            await adminSend('POST', isStaff ? '/staff' : '/admins', {
+              fullName: values.fullName.trim(),
+              phone: values.phone.trim(),
+              ...(values.email?.trim() ? { email: values.email.trim() } : {}),
+              password: values.password,
+            })
+            setNotice(isStaff ? 'Đã tạo tài khoản nhân viên.' : 'Đã tạo quản trị viên.')
+            staffResource.reload()
+          }}
+        />
+      </section>
+      <section className="panel">
+        <h2>Danh sách nhân sự &amp; quản trị</h2>
+        <Filters
+          query={query}
+          onSearch={(form) => {
+            setPage(1)
+            setQuery(
+              queryString({
+                q: String(form.get('q') ?? ''),
+                role: String(form.get('role') ?? ''),
+                status: String(form.get('status') ?? ''),
+              }),
+            )
+          }}
+        >
+          <label>
+            Tìm tên, điện thoại hoặc email
+            <input name="q" />
+          </label>
+          <label>
+            Vai trò
+            <select name="role">
+              <option value="">Tất cả</option>
+              <option value="staff">Nhân viên vận hành</option>
+              <option value="admin">Quản trị viên</option>
+            </select>
+          </label>
+          <StatusSelect values={['active', 'locked']} />
+        </Filters>
+        <ResourceState
+          error={staffResource.error}
+          loading={!staffResource.data && !staffResource.error}
+          reload={staffResource.reload}
+        />
+        {staffResource.data && (
+          <>
+            <DataTable
+              rows={staffResource.data.items}
+              rowKey={(row) => row.userId}
+              columns={[
+                { label: 'Họ và tên', render: (row) => row.fullName },
+                { label: 'Điện thoại', render: (row) => row.phone },
+                { label: 'Email', render: (row) => row.email ?? '—' },
+                {
+                  label: 'Vai trò',
+                  render: (row) => (row.role === 'admin' ? 'Quản trị viên' : 'Nhân viên vận hành'),
+                },
+                { label: 'Trạng thái', render: (row) => label(row.status) },
+                { label: 'Ngày tạo', render: (row) => dateTime(row.createdAt) },
+                {
+                  label: 'Thao tác',
+                  render: (row) =>
+                    row.role === 'staff' ? (
+                      <button
+                        type="button"
+                        className="button outline"
+                        onClick={() => setSelectedStaff(row)}
+                      >
+                        {row.status === 'locked' ? 'Mở khóa' : 'Khóa'}
+                      </button>
+                    ) : (
+                      '—'
+                    ),
+                },
+              ]}
+            />
+            <Pager data={staffResource.data} page={page} onChange={setPage} />
+          </>
+        )}
+      </section>
+      {selectedStaff && (
+        <Modal
+          title={
+            selectedStaff.status === 'locked'
+              ? 'Mở khóa tài khoản nhân viên'
+              : 'Khóa tài khoản nhân viên'
+          }
+          onDismiss={() => setSelectedStaff(undefined)}
+        >
+          <p>
+            {selectedStaff.fullName} · {selectedStaff.phone}
+          </p>
+          <AdminForm
+            key={selectedStaff.userId + '-' + selectedStaff.status}
+            fields={
+              selectedStaff.status === 'locked'
+                ? []
+                : [
+                    {
+                      name: 'reason',
+                      label: 'Lý do khóa',
+                      type: 'textarea',
+                      required: true,
+                      min: 10,
+                      max: 300,
+                    },
+                  ]
+            }
+            submit={selectedStaff.status === 'locked' ? 'Xác nhận mở khóa' : 'Xác nhận khóa'}
+            onSave={async (values) => {
+              const unlocking = selectedStaff.status === 'locked'
+              await adminSend(
+                'POST',
+                '/staff/' + selectedStaff.userId + (unlocking ? '/unlock' : '/lock'),
+                unlocking ? undefined : { reason: values.reason },
+              )
+              setSelectedStaff(undefined)
+              setNotice(
+                unlocking ? 'Đã mở khóa tài khoản nhân viên.' : 'Đã khóa tài khoản nhân viên.',
+              )
+              staffResource.reload()
+            }}
+          />
+        </Modal>
+      )}
     </>
   )
 }

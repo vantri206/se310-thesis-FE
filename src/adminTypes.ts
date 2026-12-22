@@ -194,6 +194,7 @@ export type AdminOrder = OrderRow & {
   subtotal: number
   discountAmount: number
   shippingFee: number
+  shippingDiscount?: number
   customerNote: string
   cancelReason: string
   carrier: string
@@ -206,6 +207,7 @@ export type AdminOrder = OrderRow & {
     color: string
     quantity: number
     unitPrice: number
+    discountAmount?: number
     lineTotal: number
   }[]
   deliveryAttempts: { attemptNumber: number; attemptedAt: string; reason: string; note: string }[]
@@ -326,4 +328,13 @@ export type CampaignUsage = {
   discountAmount: number
   usedAt: string
   status: string
+}
+export type StaffAccount = {
+  userId: number
+  fullName: string
+  phone: string
+  email?: string | null
+  role: 'staff' | 'admin'
+  status: string
+  createdAt: string
 }

@@ -1,5 +1,5 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { dataSource, httpApi, restoreSession } from '../../api'
+import { dataSource, httpApi, isBackofficeRole, restoreSession } from '../../api'
 import { useApiSession } from '../../useApiSession'
 import { Notice } from '../../components/feedback'
 import './admin.css'
@@ -49,9 +49,33 @@ const links = [
   ['reviews', 'Đánh giá'],
   ['campaigns', 'Voucher'],
   ['reports', 'Báo cáo'],
-  ['admins', 'Tạo quản trị viên'],
+  ['admins', 'Nhân sự & quản trị'],
   ['password', 'Đổi mật khẩu'],
 ]
+const staffPaths = new Set(['orders', 'returns', 'reviews', 'customers', 'inventory', 'password'])
+
+export function AdminOnly({
+  children,
+  redirectIndex = false,
+}: {
+  children: React.ReactNode
+  redirectIndex?: boolean
+}) {
+  const session = useApiSession()
+  if (session.user?.role === 'admin') return <>{children}</>
+  if (redirectIndex && session.user?.role === 'staff') {
+    return <Navigate to="/admin/orders" replace />
+  }
+  return (
+    <section className="panel">
+      <h1>Không có quyền truy cập</h1>
+      <p>Không có quyền truy cập (chỉ dành cho Quản trị viên).</p>
+      <Link className="button outline" to="/admin/orders">
+        Về đơn hàng
+      </Link>
+    </section>
+  )
+}
 export function AdminDashboard() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -91,15 +115,18 @@ export function AdminDashboard() {
         replace
       />
     )
-  if (session.user.role !== 'admin')
+  if (!isBackofficeRole(session.user.role))
     return (
       <div className="container page">
         <h1>Không có quyền truy cập</h1>
         <Link to="/account/profile">Về tài khoản</Link>
       </div>
     )
+  const isAdmin = session.user.role === 'admin'
+  const visibleLinks = isAdmin ? links : links.filter(([path]) => staffPaths.has(path))
   const current =
-    links.find(([path]) => path && location.pathname.split('/')[2] === path)?.[1] ?? 'Tổng quan'
+    visibleLinks.find(([path]) => path && location.pathname.split('/')[2] === path)?.[1] ??
+    (isAdmin ? 'Tổng quan' : 'Đơn hàng')
   const icons: Record<string, LucideIcon> = {
     '': LayoutDashboard,
     products: Package,
@@ -122,11 +149,11 @@ export function AdminDashboard() {
   }
   const navigation = (
     <>
-      <Link className="brand" to="/admin">
-        THEMIS<small>QUẢN TRỊ</small>
+      <Link className="brand" to={isAdmin ? '/admin' : '/admin/orders'}>
+        THEMIS<small>{isAdmin ? 'QUẢN TRỊ' : 'VẬN HÀNH'}</small>
       </Link>
       <nav aria-label="Quản trị">
-        {links.map(([path, title]) => {
+        {visibleLinks.map(([path, title]) => {
           const Icon = icons[path]
           return (
             <NavLink
@@ -145,7 +172,7 @@ export function AdminDashboard() {
       <div className="admin-sidebar-footer">
         <span className="admin-user">
           {session.user.fullName}
-          <small>Quản trị viên</small>
+          <small>{isAdmin ? 'Quản trị viên' : 'Nhân viên vận hành'}</small>
         </span>
         <Link to="/products" title="Xem cửa hàng">
           <Store size={18} />
@@ -184,7 +211,9 @@ export function AdminDashboard() {
               <PanelLeftOpen size={20} />
             </button>
             <nav aria-label="Đường dẫn" className="admin-breadcrumb">
-              <Link to="/admin">Quản trị</Link>
+              <Link to={isAdmin ? '/admin' : '/admin/orders'}>
+                {isAdmin ? 'Quản trị' : 'Vận hành'}
+              </Link>
               <span aria-hidden="true">/</span>
               <span aria-current="page">{current}</span>
             </nav>
