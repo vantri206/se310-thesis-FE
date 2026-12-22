@@ -97,6 +97,7 @@ function logout() {
 }
 
 const fieldMessages: Record<string, string> = {
+  message: 'Tin nhắn cần từ 1 đến 500 ký tự.',
   currentPassword: 'Mật khẩu hiện tại chưa đúng.',
   newPassword: 'Mật khẩu mới cần ít nhất 8 ký tự, tối đa 72 byte UTF-8 và khác mật khẩu cũ.',
   materialId: 'Chọn chất liệu hợp lệ.',

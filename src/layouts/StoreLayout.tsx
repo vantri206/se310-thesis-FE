@@ -9,6 +9,7 @@ import { dataSource, type ApiCart } from '../api'
 import { useApiSession } from '../useApiSession'
 import * as svc from '../services'
 import { useGuestCart } from '../guestCart'
+import { ChatWidget } from '../features/chat/ChatWidget'
 import type { CatalogCategory } from '../customerTypes'
 
 type MenuCategory = {
@@ -222,6 +223,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+      {api && <ChatWidget />}
     </>
   )
 }
