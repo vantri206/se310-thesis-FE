@@ -101,6 +101,7 @@ export function CartLine({
   onDecrease,
   onIncrease,
   onRemove,
+  selectionLabel = 'Chọn thanh toán',
   children,
   ...product
 }: CartProduct & {
@@ -112,7 +113,8 @@ export function CartLine({
   onSelect?: (selected: boolean) => void
   onDecrease: () => void
   onIncrease: () => void
-  onRemove: () => void
+  onRemove?: () => void
+  selectionLabel?: string
   children?: ReactNode
 }) {
   return (
@@ -126,9 +128,9 @@ export function CartLine({
               checked={selected}
               disabled={pending}
               onChange={(event) => onSelect(event.target.checked)}
-              aria-label={'Chọn thanh toán ' + product.name}
+              aria-label={selectionLabel + ' ' + product.name}
             />
-            Chọn thanh toán
+            {selectionLabel}
           </label>
         )}
         {children && <div className="cart-line-notices">{children}</div>}
@@ -155,16 +157,18 @@ export function CartLine({
             +
           </button>
         </div>
-        <button
-          type="button"
-          className="cart-remove"
-          disabled={pending}
-          onClick={onRemove}
-          aria-label={'Xóa ' + product.name + ' khỏi giỏ'}
-          title="Xóa sản phẩm"
-        >
-          <Trash2 size={18} aria-hidden="true" />
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            className="cart-remove"
+            disabled={pending}
+            onClick={onRemove}
+            aria-label={'Xóa ' + product.name + ' khỏi giỏ'}
+            title="Xóa sản phẩm"
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <p className="cart-line-total">
         <span className="cart-total-label">Tổng </span>

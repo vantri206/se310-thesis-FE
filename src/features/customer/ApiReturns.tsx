@@ -1,5 +1,6 @@
+import { CartLine } from '../../components/CartProductInfo'
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { httpApi } from '../../api'
 import { useApiResource } from '../../useApiResource'
 import { AccountFrame } from '../../layouts/AccountFrame'
@@ -7,16 +8,20 @@ import { Empty, Notice } from '../../components/feedback'
 import { dateTime, money } from '../../domain'
 import { label } from '../../lib/labels'
 import { errorText } from '../../lib/errorText'
-import { CustomerStatus, CustomerResource } from '../../components/CustomerUI'
+import {
+  ProductSnapshot,
+  CustomerStatus,
+  CustomerResource,
+  type ProductSnapshotData,
+} from '../../components/CustomerUI'
 import type { ReturnRow, ReturnDetail, ReturnableOrder } from '../../customerTypes'
 
 export function ApiReturns() {
   const resource = useApiResource<ReturnRow[]>('/customers/me/returns', true)
   return (
     <AccountFrame title="Trả hàng">
-      <Link className="button primary" to="/account/returns/new">
-        Tạo yêu cầu trả hàng
-      </Link>
+      <ReturnableProducts onSubmitted={resource.reload} />
+      <h2>Yêu cầu đã gửi</h2>
       <p className="customer-page-description">
         Theo dõi tiến trình duyệt, nhận hàng và hoàn tiền cho từng yêu cầu.
       </p>
@@ -60,6 +65,284 @@ export function ApiReturns() {
         </article>
       ))}
     </AccountFrame>
+  )
+}
+
+type ReturnCandidate = {
+  orderCode: string
+  canReturn: boolean
+  returnDeadline: string
+  preview: ProductSnapshotData[]
+}
+function ReturnableProducts({
+  onSubmitted,
+  compact = true,
+}: {
+  onSubmitted: () => void
+  compact?: boolean
+}) {
+  const [params] = useSearchParams()
+  const [success, setSuccess] = useState('')
+  const resource = useApiResource<{ items: ReturnCandidate[] }>(
+    '/customers/me/orders/actionable?action=return',
+    true,
+  )
+  const [limit, setLimit] = useState(5)
+  const candidates = resource.data?.items.filter(
+    (order) =>
+      order.canReturn &&
+      (compact || !params.get('orderCode') || order.orderCode === params.get('orderCode')),
+  )
+  return (
+    <section className="customer-returnable-products">
+      <h2>Sản phẩm có thể trả</h2>
+      {success && (
+        <p className="customer-success" role="status">
+          {success}
+        </p>
+      )}
+      <p className="customer-page-description">
+        Chọn sản phẩm để tạo yêu cầu. Số lượng còn được trả đã trừ các yêu cầu đang xử lý.
+      </p>
+      <CustomerResource
+        error={resource.error}
+        loading={!resource.data && !resource.error}
+        reload={resource.reload}
+      />
+      {candidates?.length === 0 && <Empty title="Chưa có sản phẩm đủ điều kiện trả" />}
+      {candidates?.slice(0, limit).map((order) => (
+        <ReturnableProductOrder
+          key={order.orderCode}
+          order={order}
+          compact={compact}
+          onSubmitted={() => {
+            setSuccess('Đã gửi yêu cầu trả hàng cho đơn ' + order.orderCode + '.')
+            resource.reload()
+            onSubmitted()
+          }}
+        />
+      ))}
+      {candidates && candidates.length > limit && (
+        <button className="button outline" onClick={() => setLimit(limit + 5)}>
+          Xem thêm đơn đủ điều kiện
+        </button>
+      )}
+    </section>
+  )
+}
+function ReturnableProductOrder({
+  order,
+  onSubmitted,
+  compact,
+}: {
+  compact: boolean
+  order: ReturnCandidate
+  onSubmitted: () => void
+}) {
+  const resource = useApiResource<ReturnableOrder>(
+    '/customers/me/orders/' + encodeURIComponent(order.orderCode) + '/returnable-items',
+    true,
+  )
+  const [params] = useSearchParams()
+  const [quantities, setQuantities] = useState<Record<number, number>>({})
+  const [selected, setSelected] = useState<Record<number, boolean>>({})
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const data = resource.data
+  const checked = (id: number) =>
+    selected[id] ??
+    (params.get('orderCode') === order.orderCode && Number(params.get('itemId')) === id)
+  const quantity = (id: number) => quantities[id] ?? 1
+  if (data && (!data.eligible || !data.items.some((item) => item.remainingQuantity > 0)))
+    return null
+  const items = data?.items.filter((item) => item.remainingQuantity > 0) ?? []
+  if (compact)
+    return (
+      <article className="customer-surface customer-return-card">
+        <header>
+          <Link to={'/account/orders/' + encodeURIComponent(order.orderCode)}>
+            Đơn {order.orderCode}
+          </Link>
+          <span>Hạn trả: {dateTime(data?.returnDeadline ?? order.returnDeadline)}</span>
+        </header>
+        <CustomerResource
+          error={resource.error}
+          loading={!data && !resource.error}
+          reload={resource.reload}
+        />
+        {data?.eligible && (
+          <>
+            <ProductSnapshot
+              item={{
+                ...order.preview.find(
+                  (row) =>
+                    row.productName === items[0]?.productName &&
+                    row.size === items[0]?.size &&
+                    row.color === items[0]?.color,
+                ),
+                productName: items[0]?.productName,
+                size: items[0]?.size,
+                color: items[0]?.color,
+                quantity: undefined,
+                unitPrice: undefined,
+                lineTotal: undefined,
+              }}
+            />
+            <div className="customer-order-actions">
+              <span>{items.length} mặt hàng còn được trả</span>
+              <Link
+                className="button outline"
+                to={'/account/returns/new?orderCode=' + encodeURIComponent(order.orderCode)}
+              >
+                Gửi yêu cầu trả hàng
+              </Link>
+            </div>
+          </>
+        )}
+      </article>
+    )
+  const chosen = items.filter((item) => checked(item.orderItemId))
+  const total = chosen.reduce(
+    (sum, item) => sum + quantity(item.orderItemId) * item.refundPerUnit,
+    0,
+  )
+  return (
+    <article className="customer-surface customer-return-card return-cart">
+      <header>
+        <Link to={'/account/orders/' + encodeURIComponent(order.orderCode)}>
+          Đơn {order.orderCode}
+        </Link>
+        <span>Hạn trả: {dateTime(data?.returnDeadline ?? order.returnDeadline)}</span>
+      </header>
+      <CustomerResource
+        error={resource.error}
+        loading={!data && !resource.error}
+        reload={resource.reload}
+      />
+      {data?.eligible && (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (pending) return
+            if (!chosen.length) {
+              setError('Chọn ít nhất một sản phẩm cần trả.')
+              return
+            }
+            const form = new FormData(event.currentTarget)
+            setPending(true)
+            setError('')
+            try {
+              await httpApi.request<ReturnDetail>(
+                '/customers/me/returns',
+                {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    orderCode: order.orderCode,
+                    reason: form.get('reason'),
+                    description: String(form.get('description')).trim(),
+                    items: chosen.map((item) => ({
+                      orderItemId: item.orderItemId,
+                      quantity: quantity(item.orderItemId),
+                    })),
+                  }),
+                },
+                true,
+              )
+              onSubmitted()
+            } catch (error) {
+              setError(errorText(error))
+            } finally {
+              setPending(false)
+            }
+          }}
+        >
+          <div className="cart-list-columns" aria-hidden="true">
+            <span>Sản phẩm</span>
+            <span>Số lượng trả</span>
+            <span>Dự kiến hoàn</span>
+          </div>
+          {items.map((item) => {
+            const preview = order.preview.find(
+              (row) =>
+                row.productName === item.productName &&
+                row.size === item.size &&
+                row.color === item.color,
+            )
+            return (
+              <CartLine
+                key={item.orderItemId}
+                productId={preview?.productId ?? ''}
+                name={item.productName}
+                imageUrl={preview?.imageUrl}
+                size={item.size}
+                color={item.color}
+                unitPrice={item.refundPerUnit}
+                quantity={quantity(item.orderItemId)}
+                total={
+                  checked(item.orderItemId) ? quantity(item.orderItemId) * item.refundPerUnit : 0
+                }
+                selected={checked(item.orderItemId)}
+                selectionLabel="Chọn trả"
+                pending={pending}
+                increaseDisabled={quantity(item.orderItemId) >= item.remainingQuantity}
+                onSelect={(value) => setSelected({ ...selected, [item.orderItemId]: value })}
+                onDecrease={() =>
+                  setQuantities({
+                    ...quantities,
+                    [item.orderItemId]: Math.max(1, quantity(item.orderItemId) - 1),
+                  })
+                }
+                onIncrease={() =>
+                  setQuantities({
+                    ...quantities,
+                    [item.orderItemId]: Math.min(
+                      item.remainingQuantity,
+                      quantity(item.orderItemId) + 1,
+                    ),
+                  })
+                }
+              >
+                <p>
+                  Còn trả được {item.remainingQuantity} / {item.purchasedQuantity} sản phẩm
+                </p>
+              </CartLine>
+            )
+          })}
+          <fieldset disabled={pending} className="return-cart-reason">
+            <legend>Lý do trả hàng cho đơn {order.orderCode}</legend>
+            <label>
+              Lý do
+              <select name="reason" required>
+                {['wrong_size', 'wrong_item', 'defective', 'changed_mind', 'other'].map((value) => (
+                  <option key={value} value={value}>
+                    {label(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Mô tả lý do
+              <textarea
+                name="description"
+                required
+                minLength={10}
+                maxLength={1000}
+                placeholder="Mô tả tình trạng hoặc lý do trả các sản phẩm đã chọn…"
+              />
+            </label>
+          </fieldset>
+          <Notice text={error} />
+          <div className="customer-order-actions">
+            <span>
+              Đã chọn {chosen.length} mặt hàng · Dự kiến hoàn <strong>{money(total)}</strong>
+            </span>
+            <button className="button primary" disabled={pending || !chosen.length}>
+              {pending ? 'Đang gửi…' : 'Gửi yêu cầu trả hàng'}
+            </button>
+          </div>
+        </form>
+      )}
+    </article>
   )
 }
 
@@ -129,131 +412,10 @@ export function ApiReturnDetail() {
   )
 }
 export function ApiNewReturn() {
-  const [params, setParams] = useSearchParams()
-  const [code, setCode] = useState(params.get('orderCode') ?? '')
-  const selected = params.get('orderCode')
   return (
-    <AccountFrame title="Tạo yêu cầu trả hàng">
-      <form
-        className="panel"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setParams({ orderCode: code.trim() })
-        }}
-      >
-        <label>
-          Mã đơn hàng
-          <input value={code} required onChange={(e) => setCode(e.target.value)} />
-        </label>
-        <button className="button outline">Kiểm tra đơn hàng</button>
-      </form>
-      {selected && <ReturnForm key={selected} code={selected} />}
+    <AccountFrame title="Gửi yêu cầu trả hàng">
+      <Link to="/account/returns">Về danh sách trả hàng</Link>
+      <ReturnableProducts compact={false} onSubmitted={() => {}} />
     </AccountFrame>
-  )
-}
-function ReturnForm({ code }: { code: string }) {
-  const resource = useApiResource<ReturnableOrder>(
-    '/customers/me/orders/' + encodeURIComponent(code) + '/returnable-items',
-    true,
-  )
-  const [quantities, setQuantities] = useState<Record<number, number>>({})
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
-  const navigate = useNavigate()
-  if (resource.error)
-    return (
-      <>
-        <Notice text={resource.error} />
-        <button onClick={resource.reload}>Thử lại</button>
-      </>
-    )
-  if (!resource.data) return <p role="status">Đang kiểm tra điều kiện trả…</p>
-  const order = resource.data
-  if (!order.eligible)
-    return (
-      <Notice
-        text={
-          order.ineligibleReason?.includes('window')
-            ? 'Đã quá thời hạn trả hàng 7 ngày.'
-            : 'Chỉ có thể trả hàng sau khi đơn đã giao.'
-        }
-      />
-    )
-  return (
-    <form
-      className="panel"
-      onSubmit={async (e) => {
-        e.preventDefault()
-        if (pending) return
-        const values = new FormData(e.currentTarget)
-        const items = order.items
-          .filter((item) => (quantities[item.orderItemId] ?? 0) > 0)
-          .map((item) => ({
-            orderItemId: item.orderItemId,
-            quantity: quantities[item.orderItemId],
-          }))
-        if (!items.length) {
-          setError('Chọn ít nhất một sản phẩm cần trả.')
-          return
-        }
-        setPending(true)
-        setError('')
-        try {
-          const created = await httpApi.request<ReturnDetail>(
-            '/customers/me/returns',
-            {
-              method: 'POST',
-              body: JSON.stringify({
-                orderCode: code,
-                reason: values.get('reason'),
-                description: values.get('description'),
-                items,
-              }),
-            },
-            true,
-          )
-          navigate('/account/returns/' + encodeURIComponent(created.returnCode))
-        } catch (error) {
-          setError(errorText(error))
-        } finally {
-          setPending(false)
-        }
-      }}
-    >
-      <h2>Sản phẩm đủ điều kiện</h2>
-      <p>Hạn trả {dateTime(order.returnDeadline)}</p>
-      {order.items.map((item) => (
-        <label key={item.orderItemId}>
-          {item.productName} · {item.size} · {item.color} (còn trả được {item.remainingQuantity})
-          <input
-            type="number"
-            min={0}
-            max={item.remainingQuantity}
-            value={quantities[item.orderItemId] ?? 0}
-            onChange={(e) =>
-              setQuantities({ ...quantities, [item.orderItemId]: Number(e.target.value) })
-            }
-          />
-        </label>
-      ))}
-      <label>
-        Lý do
-        <select name="reason">
-          {['wrong_size', 'wrong_item', 'defective', 'changed_mind', 'other'].map((value) => (
-            <option key={value} value={value}>
-              {label(value)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Mô tả
-        <textarea name="description" required minLength={10} maxLength={1000} />
-      </label>
-      <Notice text={error} />
-      <button className="button primary" disabled={pending}>
-        {pending ? 'Đang gửi…' : 'Gửi yêu cầu'}
-      </button>
-    </form>
   )
 }

@@ -380,3 +380,55 @@ test('product size table shows height and weight and refreshes after admin chang
   await page.evaluate(() => window.dispatchEvent(new Event('se310:catalog-updated')))
   await expect(table.getByRole('cell', { name: '158 – 170', exact: true })).toBeVisible()
 })
+
+test('inline return cart selects items and quantities and submits the reason for its order', async ({
+  page,
+}) => {
+  await mockApi(page)
+  let submitted
+  await page.route('**/api/customers/me/orders/THM-UI/returnable-items', (route) =>
+    route.fulfill({
+      json: {
+        orderCode: 'THM-UI',
+        eligible: true,
+        returnDeadline: '2026-12-01T00:00:00Z',
+        items: [
+          { ...line, purchasedQuantity: 3, remainingQuantity: 2, refundPerUnit: 200000 },
+          { ...line, orderItemId: 2, productName: 'Đã trả hết', remainingQuantity: 0 },
+        ],
+      },
+    }),
+  )
+  await page.route('**/api/customers/me/returns', (route) => {
+    if (route.request().method() === 'POST') submitted = route.request().postDataJSON()
+    return route.fulfill({
+      json: route.request().method() === 'POST' ? { returnCode: 'RET-NEW' } : [],
+    })
+  })
+  await page.goto('/account/returns')
+  await expect(page.getByRole('link', { name: 'Tạo yêu cầu trả hàng', exact: true })).toHaveCount(0)
+  const available = page.locator('.customer-returnable-products')
+  await expect(available.getByText('Đã trả hết', { exact: true })).toHaveCount(0)
+  await available.getByRole('link', { name: 'Gửi yêu cầu trả hàng', exact: true }).click()
+  const submit = available.getByRole('button', { name: 'Gửi yêu cầu trả hàng', exact: true })
+  await expect(submit).toBeDisabled()
+  await available.getByRole('checkbox', { name: 'Chọn trả ' + product.name, exact: true }).check()
+  const plus = available.getByRole('button', { name: 'Tăng số lượng ' + product.name, exact: true })
+  await plus.click()
+  await expect(plus).toBeDisabled()
+  await available
+    .getByRole('textbox', { name: 'Mô tả lý do', exact: true })
+    .fill('  Sản phẩm không vừa, còn nguyên tem.  ')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await submit.click()
+  await expect(
+    page.getByText('Đã gửi yêu cầu trả hàng cho đơn THM-UI.', { exact: true }),
+  ).toBeVisible()
+  expect(submitted).toEqual({
+    orderCode: 'THM-UI',
+    reason: 'wrong_size',
+    description: 'Sản phẩm không vừa, còn nguyên tem.',
+    items: [{ orderItemId: 1, quantity: 2 }],
+  })
+})

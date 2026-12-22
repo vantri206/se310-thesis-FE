@@ -81,9 +81,14 @@ function OrderCard({ order, actionable = false }: { order: Order; actionable?: b
         <CustomerStatus value={order.status} />
       </header>
       <div className="customer-order-products">
-        {order.preview?.map((item, index) => (
+        {order.preview?.slice(0, 1).map((item, index) => (
           <ProductSnapshot key={index} item={item} />
         ))}
+        {order.preview?.length > 1 && (
+          <Link className="customer-inline-action" to={to}>
+            Xem thêm {order.preview.length - 1} mặt hàng
+          </Link>
+        )}
       </div>
       <footer>
         <div className="customer-order-payment">
