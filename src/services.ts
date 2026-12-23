@@ -27,7 +27,7 @@ export class ServiceError extends Error {
     this.field = field
   }
 }
-const KEY = 'themis-store:v4'
+const KEY = 'themis-store:v5'
 const GUEST = 'guest'
 const DEMO_TIME = Date.parse(DEMO_NOW)
 const now = () => DEMO_NOW

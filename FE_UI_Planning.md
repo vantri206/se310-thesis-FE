@@ -462,8 +462,8 @@ Trong FE, ID là string. Adapter chuyển `_id` MongoDB/DTO .NET thành `id`. Kh
 | Danh mục | `Áo thun`, `Áo sơ mi`, `Quần`, `Áo khoác`; slug không dấu, order 1–4. |
 | Sản phẩm | 17 sản phẩm tên tiếng Việt, giá 199.000–899.000đ; P01–P16 có ảnh Kenta, P17 có ảnh YODY; 1–2 màu theo ảnh, 3 size S/M/L (một số XL). Có 1 hidden product, 2 variant hết hàng, 2 low stock. |
 | Size chart | Ít nhất 2 chart (`Áo`, `Quần`) với cột số đo đủ để C03 hiển thị; gán đúng category/product. |
-| Tài khoản | `customer1` là Minh Tiến (`0123456789` / `123456`), `customer2` là Trần Bình (`0912345678` / `123456`); chuyển bằng đăng xuất/đăng nhập. Customer1 có 2 địa chỉ, customer2 có 1. |
-| Coupon | `WELCOME10` 10%, min 300.000đ, max 100.000đ, còn lượt; `EXPIRED20` hết hạn; `SAVE50` giảm 50.000đ min 500.000đ. |
+| Tài khoản | `customer1` là Nguyễn Minh Tiến (`0903456718` / `123456`), `customer2` là Trần Thị Bình (`0938271645` / `123456`); chuyển bằng đăng xuất/đăng nhập. Customer1 có 2 địa chỉ, customer2 có 1. |
+| Coupon | `WELCOME10` 10%, min 300.000đ, max 100.000đ, còn lượt; `CUOINAM25` hết hạn; `GIAM50K` giảm 50.000đ min 500.000đ. |
 | Đơn | 11 order của customer1/2: pending, confirmed, packing, shipping, delivered trong 7 ngày, delivered >7 ngày, cancelled, delivery_failed (attempt 1), returned_to_seller (customer_refused) và hai delivered làm nguồn return. Một delivered có 2 item để tạo return một phần. Chuyển khoản mock có 1 paid và 1 pending. |
 | Return | 4 request thuộc delivered orders: requested, refund_pending, refunded, rejected để khách xem đủ trạng thái. Không seed return từ đơn chưa delivered. |
 | Review | 1 pending, 2 published; chỉ nối với delivered order item và đúng customer. |

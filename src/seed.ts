@@ -146,8 +146,8 @@ export const sizeCharts: SizeChart[] = products.map((product) => {
 const address1: Address = {
   id: 'A1',
   userId: 'customer1',
-  recipientName: 'Minh Tiến',
-  recipientPhone: '0123456789',
+  recipientName: 'Nguyễn Minh Tiến',
+  recipientPhone: '0903456718',
   addressLine: '12 Nguyễn Huệ',
   ward: 'Bến Nghé',
   district: 'Quận 1',
@@ -158,8 +158,8 @@ const address1: Address = {
 const address2: Address = {
   id: 'A2',
   userId: 'customer1',
-  recipientName: 'Minh Tiến',
-  recipientPhone: '0123456789',
+  recipientName: 'Nguyễn Minh Tiến',
+  recipientPhone: '0903456718',
   addressLine: '45 Điện Biên Phủ',
   ward: 'Phường 11',
   district: 'Bình Thạnh',
@@ -170,8 +170,8 @@ const address2: Address = {
 const address3: Address = {
   id: 'A3',
   userId: 'customer2',
-  recipientName: 'Trần Bình',
-  recipientPhone: '0912345678',
+  recipientName: 'Trần Thị Bình',
+  recipientPhone: '0938271645',
   addressLine: '25 Kim Mã',
   ward: 'Kim Mã',
   district: 'Ba Đình',
@@ -356,7 +356,7 @@ const coupons: Coupon[] = [
     active: true,
   },
   {
-    code: 'EXPIRED20',
+    code: 'CUOINAM25',
     type: 'percent',
     value: 20,
     minSubtotal: 0,
@@ -366,7 +366,7 @@ const coupons: Coupon[] = [
     active: true,
   },
   {
-    code: 'SAVE50',
+    code: 'GIAM50K',
     type: 'fixed',
     value: 50000,
     minSubtotal: 500000,
@@ -382,16 +382,16 @@ export function createSeed(): DemoState {
     users: [
       {
         id: 'customer1',
-        fullName: 'Minh Tiến',
-        phone: '0123456789',
+        fullName: 'Nguyễn Minh Tiến',
+        phone: '0903456718',
         password: '123456',
         consentRecommendations: true,
         createdAt: at(60),
       },
       {
         id: 'customer2',
-        fullName: 'Trần Bình',
-        phone: '0912345678',
+        fullName: 'Trần Thị Bình',
+        phone: '0938271645',
         password: '123456',
         consentRecommendations: false,
         createdAt: at(45),

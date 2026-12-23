@@ -141,7 +141,7 @@ Chưa chấm tổng số vì chưa kiểm toàn bộ form, luồng phụ và mà
 7. Gửi review -> chờ duyệt; hồ sơ/địa chỉ/consent; đổi khách để minh họa dữ liệu riêng trong mock.
 8. Mở mobile và giới thiệu giới hạn: không có thanh toán, upload, AI hay dữ liệu server thật.
 
-Reset trước demo: DevTools -> Application -> Local Storage -> đúng origin -> xóa key `themis-store:v4` -> reload. Không xóa toàn bộ storage của website khác. Reset sẽ mất đơn/review/return tự tạo trong mock.
+Reset trước demo: DevTools -> Application -> Local Storage -> đúng origin -> xóa key `themis-store:v5` -> reload. Không xóa toàn bộ storage của website khác. Reset sẽ mất đơn/review/return tự tạo trong mock.
 
 ## 10. Prompt audit theo đúng mốc UI
 

@@ -24,8 +24,8 @@ npm run build
 
 | Tài khoản | Số điện thoại | Mật khẩu |
 |---|---|---|
-| Minh Tiến | 0123456789 | 123456 |
-| Trần Bình | 0912345678 | 123456 |
+| Nguyễn Minh Tiến | 0903456718 | 123456 |
+| Trần Thị Bình | 0938271645 | 123456 |
 
 Đăng xuất trong Hồ sơ rồi đăng nhập tài khoản khác để kiểm tra dữ liệu riêng của từng khách. Nếu cần khôi phục dữ liệu ban đầu, xóa localStorage key `themis-store:v4` bằng DevTools rồi tải lại trang.
 
@@ -45,7 +45,7 @@ Danh sách chọn nhanh chỉ có đơn của khách đang đăng nhập, đã g
 ## Luồng trình diễn trong chế độ mock
 
 1. Trang chủ → Danh sách sản phẩm → tìm/lọc/sắp xếp → chi tiết → xem chất liệu/cách bảo quản, chọn màu/size và xem gợi ý chiều cao, cân nặng trong bảng size của sản phẩm.
-2. Thêm giỏ → đăng nhập nếu Guest → checkout với địa chỉ, coupon `WELCOME10` hoặc `SAVE50`, chọn COD/chuyển khoản → đặt đơn → xem chi tiết.
+2. Thêm giỏ → đăng nhập nếu Guest → checkout với địa chỉ, coupon `WELCOME10` hoặc `GIAM50K`, chọn COD/chuyển khoản → đặt đơn → xem chi tiết.
 3. Mở đơn seed `THM-1001` để hủy; `THM-1008` để xem giao thất bại; `THM-1009` để xem khách từ chối nhận/hàng hoàn về.
 4. Mở đơn đã giao `THM-1005` để xem trả một phần; trang Trả hàng có các trạng thái chờ duyệt/chờ hoàn/đã hoàn/từ chối. Trang Đánh giá có item đủ điều kiện và review đang duyệt.
 5. Tắt/bật consent trong Hồ sơ rồi xem khối gợi ý ở Trang chủ.
