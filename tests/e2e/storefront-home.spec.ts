@@ -99,6 +99,18 @@ async function mockApi(page: Page, list: unknown[] | 'error' = products) {
 }
 const banner = (page: Page) => page.getByRole('region', { name: 'Nổi bật' })
 
+test('category menu stays open while hovering into its panel', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/')
+
+  await page.getByRole('button', { name: 'Áo & Quần' }).hover()
+  const categoryLink = page.locator('.mega-panel a').first()
+  await categoryLink.hover()
+
+  await expect(categoryLink).toBeVisible()
+  await expect(page.locator('.mega-panel')).toBeVisible()
+})
+
 test('banner moves, pauses and links to real products', async ({ page }) => {
   await page.clock.install()
   const featured = [

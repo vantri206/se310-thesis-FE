@@ -6,7 +6,7 @@ test('operations data is visible across customer and admin screens', async ({ pa
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   await login(page, '0900000021')
-  for (const path of ['/account/orders', '/account/returns', '/account/returns/new?orderCode=TEST-RETURN-6', '/account/reviews', '/account/vouchers', '/account/notifications', '/cart']) {
+  for (const path of ['/account/orders', '/account/returns', '/account/returns/new?orderCode=THM-9016', '/account/reviews', '/account/vouchers', '/account/notifications', '/cart']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
@@ -17,7 +17,7 @@ test('operations data is visible across customer and admin screens', async ({ pa
   }
   await page.evaluate(() => localStorage.clear())
   await login(page)
-  for(const path of ['/admin/orders?q=TEST', '/admin/returns', '/admin/campaigns', '/admin/reports']) {
+  for(const path of ['/admin/orders?q=THM-90', '/admin/returns', '/admin/campaigns', '/admin/reports']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()

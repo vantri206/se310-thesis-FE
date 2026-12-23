@@ -11,10 +11,10 @@ npm run dev
 
 Mở URL terminal in ra. Phiên kiểm tra trước dùng http://127.0.0.1:5174/ vì 5173 bận. Trong toàn bộ flow, dùng cùng host và port; localhost và 127.0.0.1 có localStorage riêng.
 
-Trước flow: F12 -> Application -> Local Storage -> chọn đúng origin -> xóa riêng key `themis-store:v4` -> reload. Hoặc chạy trong Console của đúng trang:
+Trước flow: F12 -> Application -> Local Storage -> chọn đúng origin -> xóa riêng key `themis-store:v5` -> reload. Hoặc chạy trong Console của đúng trang:
 
 ```javascript
-localStorage.removeItem('themis-store:v4')
+localStorage.removeItem('themis-store:v5')
 location.reload()
 ```
 
@@ -24,8 +24,8 @@ Ngày nghiệp vụ mock cố định 18/10/2026, không dùng ngày máy tính 
 
 | Account | Phone | Password |
 |---|---|---|
-| Minh Tiến | 0123456789 | 123456 |
-| Trần Bình | 0912345678 | 123456 |
+| Nguyễn Minh Tiến | 0903456718 | 123456 |
+| Trần Thị Bình | 0938271645 | 123456 |
 | Tự đăng ký thêm | 0987654321 | Demo123456 |
 
 Các đường dẫn dưới đây là phần sau host: ví dụ `/products/P01` tương ứng `http://127.0.0.1:5174/products/P01` nếu dùng cổng 5174.
@@ -78,10 +78,10 @@ Chạy test kho ít trước, sau đó vào giỏ xóa món thử P07 để khô
 - [ ] Đổi tỉnh: quận/phường cũ không còn giữ sai. Điền lại địa chỉ hợp lệ trước submit.
 - [ ] Bỏ trống tên/phone/địa chỉ; thử phone sai và địa chỉ quá ngắn: không tạo đơn, có phản hồi.
 - [ ] Chưa đồng ý chính sách -> Đặt hàng không tạo đơn; đọc link chính sách, quay lại và kiểm form còn hợp lý.
-- [ ] `SAIMA`: báo mã không hợp lệ. `EXPIRED20`: báo hết hạn.
-- [ ] Với P01 qty=1 (199k), WELCOME10 báo chưa đạt đơn tối thiểu 300k; SAVE50 cần 500k. Thử trước flow qty=2 hoặc quay giỏ đổi qty rồi trở lại.
+- [ ] `SAIMA`: báo mã không hợp lệ. `CUOINAM25`: báo hết hạn.
+- [ ] Với P01 qty=1 (199k), WELCOME10 báo chưa đạt đơn tối thiểu 300k; GIAM50K cần 500k. Thử trước flow qty=2 hoặc quay giỏ đổi qty rồi trở lại.
 - [ ] Với qty=2 (398k), WELCOME10 giảm 39.800đ; ship 30.000đ; tổng 388.200đ. Bỏ mã -> 428.000đ.
-- [ ] Nếu muốn kiểm miễn ship/coupon thứ 2 trước khi đặt: qty=3 (597k), WELCOME10 giảm 59.700đ -> tổng 537.300đ, ship=0. SAVE50 giảm 50.000đ -> tổng 547.000đ, ship=0. Bỏ mã rồi chọn mã muốn đặt.
+- [ ] Nếu muốn kiểm miễn ship/coupon thứ 2 trước khi đặt: qty=3 (597k), WELCOME10 giảm 59.700đ -> tổng 537.300đ, ship=0. GIAM50K giảm 50.000đ -> tổng 547.000đ, ship=0. Bỏ mã rồi chọn mã muốn đặt.
 - [ ] Kiểm ranh giới phí ship sau giảm: P06 M giá 499k + P01 M giá 199k -> 698k đủ miễn ship; với riêng P06 chọn màu sẵn có không đủ 500k nên có ship. Không suy luận miễn ship từ tổng đã cộng ship.
 
 Kết thúc nhóm này đưa giỏ về P01 Đen/M qty=2 để đối chiếu đơn COD 388.200đ ở bước 6. Nếu đổi qty hoặc thêm dòng thì tính expected theo giỏ thực tế.
@@ -162,13 +162,13 @@ Chờ gửi hàng/Đã nhận hàng là trạng thái có trong model nhưng see
 Login Minh Tiến; giữ phone gốc để các bước sau không nhầm account.
 
 - [ ] Hồ sơ: nút Lưu disabled khi chưa thay đổi; đổi tên `Minh Tiến Test UI`, lưu, header/refresh cập nhật; sau đó đổi lại tên gốc.
-- [ ] Phone sai 10 chữ số/đầu không 0, phone trùng 0912345678 -> báo lỗi, không cập nhật. Nếu đổi phone hợp lệ để thử, ghi lại và đổi trả trước logout.
+- [ ] Phone sai 10 chữ số/đầu không 0, phone trùng 0938271645 -> báo lỗi, không cập nhật. Nếu đổi phone hợp lệ để thử, ghi lại và đổi trả trước logout.
 - [ ] Địa chỉ -> Thêm: tên `Khách Test UI`, phone 0987654321, Hồ Chí Minh/Quận 1/Bến Nghé, `99 Đường Test`, postalCode có thể bỏ trống. Lưu -> có card mới.
 - [ ] Trước lưu thử để trống required/phone sai/tên ngắn; có lỗi, không lưu dữ liệu hỏng. Đổi tỉnh -> reset quận/phường. X/Escape đóng không lưu.
 - [ ] Sửa card mới -> lưu -> card cập nhật; Đặt mặc định -> chỉ một mặc định, checkout ưu tiên đúng địa chỉ.
 - [ ] Xóa card thử: hủy confirm giữ nguyên, đồng ý xóa thì mất card; nếu xóa mặc định, địa chỉ khác trở thành mặc định theo mock.
 - [ ] Hồ sơ tắt consent -> về home: khối Được quan tâm/fallback; bật consent, mở sản phẩm quần rồi về home: Gợi ý cho bạn ưu tiên cùng danh mục. Không gọi đây là AI thật.
-- [ ] Muốn xem event kỹ thuật: Application -> key themis-store:v4 -> events; khi consent bật tương tác có event; tắt consent xóa events cá nhân và không ghi tiếp. Đây là kiểm mock, không phải an toàn server.
+- [ ] Muốn xem event kỹ thuật: Application -> key themis-store:v5 -> events; khi consent bật tương tác có event; tắt consent xóa events cá nhân và không ghi tiếp. Đây là kiểm mock, không phải an toàn server.
 
 ## 12. Đăng ký và cách ly dữ liệu
 
