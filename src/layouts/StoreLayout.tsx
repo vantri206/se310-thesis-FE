@@ -90,7 +90,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <div className="announcement-bar">
         <span>Ưu đãi cuối năm đến 70% · Miễn phí vận chuyển đơn từ 500.000đ · Đổi trả trong 7 ngày</span>
       </div>
-      <header className="header">
+      <header
+        className="header"
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setOpenGroup(null)}
+      >
         <div className="container header-inner">
           <Link className="brand" to="/" onClick={closeMenus}>
             THEMIS
@@ -125,7 +128,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={open ? 'mega open' : 'mega'}
                   // Hover opens the panel for mouse users only; touch relies on the button tap.
                   onPointerEnter={(e) => e.pointerType === 'mouse' && setOpenGroup(group.key)}
-                  onPointerLeave={(e) => e.pointerType === 'mouse' && setOpenGroup(null)}
                 >
                   <button
                     id={'menu-trigger-' + group.key}
